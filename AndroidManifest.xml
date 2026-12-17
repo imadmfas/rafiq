@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="net.drimad.rafiq" android:versionCode="2" android:versionName="0.2.0">
+    package="net.drimad.rafiq" android:versionCode="3" android:versionName="0.3.0">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="29"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -146,6 +146,8 @@
         <activity android:name=".ExplorerActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"/>
         <activity android:name=".GrantActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <activity android:name=".SetupActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"/>
     </application>
 </manifest>

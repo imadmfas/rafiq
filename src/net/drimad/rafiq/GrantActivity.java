@@ -96,30 +96,39 @@ public class GrantActivity extends Activity {
                 .append(" of ").append(denied.size()).append('\n');
         post(rep.toString());
 
-        // Step 2 — connect to the car's adbd.
+        // Step 2 — find where ADB is actually listening, then connect there.
+        rep.append("\n-- adb endpoint discovery\n");
+        java.util.List<Diag.Endpoint> eps = Diag.scan(rep);
+        post(rep.toString());
+
+        java.util.List<Diag.Endpoint> targets = new java.util.ArrayList<>();
+        for (Diag.Endpoint e : eps) if (e.isAdb()) targets.add(e);
+        for (Diag.Endpoint e : eps) if (!e.isAdb()) targets.add(e); // try "open" ones as a fallback
+
+        if (targets.isEmpty()) {
+            rep.append("\nno ADB port is listening. Turn on wireless ADB in the car (use the Setup screen), then retry.\n");
+            finish(rep, ctx);
+            return;
+        }
+
         rep.append("\n-- adb connection\n");
-        int[] ports = {5555};
-        String[] hosts = {"127.0.0.1", "localhost"};
         Adb adb = null;
         Exception last = null;
-        outer:
-        for (String h : hosts) {
-            for (int port : ports) {
-                try {
-                    rep.append("trying ").append(h).append(':').append(port).append(" …\n");
-                    post(rep.toString());
-                    adb = Adb.connect(ctx, h, port, 90000);
-                    rep.append(adb.trace);
-                    rep.append("connected via ").append(h).append(':').append(port).append('\n');
-                    break outer;
-                } catch (Exception e) {
-                    last = e;
-                    rep.append("  failed: ").append(e.getMessage()).append('\n');
-                }
+        for (Diag.Endpoint e : targets) {
+            try {
+                rep.append("connecting to ").append(e.host).append(':').append(e.port).append(" …\n");
+                post(rep.toString());
+                adb = Adb.connect(ctx, e.host, e.port, 90000);
+                rep.append(adb.trace);
+                rep.append("connected via ").append(e.host).append(':').append(e.port).append('\n');
+                break;
+            } catch (Exception ex) {
+                last = ex;
+                rep.append("  failed: ").append(ex.getMessage()).append('\n');
             }
         }
         if (adb == null) {
-            rep.append("\ncould not reach the car's adb. Make sure wireless ADB is on in the car.\n");
+            rep.append("\nfound an open port but could not complete the ADB handshake.\n");
             if (last != null) rep.append("last error: ").append(last).append('\n');
             finish(rep, ctx);
             return;

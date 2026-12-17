@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         root.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(this);
-        title.setText("رفيق — مساعد السيارة  (0.2.0)");
+        title.setText("رفيق — مساعد السيارة  (0.3.0)");
         title.setTextSize(26);
         title.setTextColor(Color.WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -72,9 +72,9 @@ public class MainActivity extends Activity {
         row.addView(explore, weight());
         root.addView(row);
 
-        Button grant = button("منح صلاحيات السيارة (عبر ADB المحلي)");
-        root.addView(grant);
-        grant.setOnClickListener(v -> startActivity(new Intent(this, GrantActivity.class)));
+        Button setup = button("تهيئة التحكم بالسيارة");
+        root.addView(setup);
+        setup.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));
 
         status = new TextView(this);
         status.setTextSize(18);
