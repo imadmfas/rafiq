@@ -40,6 +40,9 @@
     <!-- The exterior speaker (an experimental feature, off until switched on) raises the navigation stream's
          level when that is at zero and boosts its own track's loudness. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
 
     <!-- Lets the app see which maps apps can handle a navigation request (package visibility). -->
     <queries>
@@ -133,6 +136,46 @@
             android:name=".features.PrayerTimesActivity"
             android:exported="true"
             android:label="أوقات الصلاة"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".features.QiblaActivity"
+            android:exported="true"
+            android:label="القبلة"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".features.TasbihActivity"
+            android:exported="true"
+            android:label="المسبحة"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".features.HijriActivity"
+            android:exported="true"
+            android:label="التقويم الهجري"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".features.MusicPlayerActivity"
+            android:exported="true"
+            android:label="مشغّل الموسيقى"
             android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
