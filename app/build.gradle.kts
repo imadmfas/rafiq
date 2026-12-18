@@ -98,6 +98,14 @@ android {
     }
 
     signingConfigs {
+        // Stable key shared by every build (committed), so a new APK upgrades an installed one
+        // in place instead of failing with "App not installed" (signature mismatch).
+        create("shared") {
+            storeFile = file("signing/bydmosul.jks")
+            storePassword = "bydmosul"
+            keyAlias = "byd"
+            keyPassword = "bydmosul"
+        }
         if (file("signing.properties").exists()) {
             create("release") {
                 val properties = Properties().apply {
@@ -122,6 +130,7 @@ android {
         debug {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
+            signingConfig = signingConfigs.getByName("shared")
         }
 
         release {
