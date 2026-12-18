@@ -183,6 +183,37 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".features.EngineSoundActivity"
+            android:exported="true"
+            android:label="أصوات المحرك"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".features.CarLevelActivity"
+            android:exported="true"
+            android:label="ميزان الاستواء"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".features.MaintenanceActivity"
+            android:exported="true"
+            android:label="مذكّر الصيانة"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <!-- Car tools (probe + grant engine ported from Rafiq): a second launcher icon. -->
         <activity
             android:name=".cartools.CarToolsActivity"
