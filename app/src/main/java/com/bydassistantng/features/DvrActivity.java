@@ -155,4 +155,6 @@ public class DvrActivity extends ComponentActivity {
         super.onStop();
         stopRecording();
     }
+
+    private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 }
