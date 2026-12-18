@@ -237,6 +237,23 @@
             android:configChanges="orientation|screenSize|keyboardHidden">
         </activity>
 
+        <activity android:name=".features.WebBrowserActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.TvActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.NavActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.RaceActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.SoundsActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.BackSeatActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.TaxiActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.TripsActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
         <!-- Car tools (probe + grant engine ported from Rafiq): a second launcher icon. -->
         <activity
             android:name=".cartools.CarToolsActivity"
