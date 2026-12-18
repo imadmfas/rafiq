@@ -91,7 +91,7 @@ public class PrayerTimesActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(10, 25, 20));
+        root.setBackground(UiTheme.contentBg(this));
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int pad = dp(18);
         root.setPadding(pad, pad, pad, pad);

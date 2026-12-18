@@ -36,7 +36,7 @@ public class NotesActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(12, 18, 28));
+        root.setBackground(UiTheme.contentBg(this));
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int pad = dp(12);
         root.setPadding(pad, pad, pad, pad);

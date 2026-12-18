@@ -41,7 +41,7 @@ public class TasbihActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(12, 18, 28));
+        root.setBackground(UiTheme.contentBg(this));
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         int pad = dp(16);

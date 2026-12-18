@@ -15,37 +15,44 @@ import android.widget.TextView;
 import com.bydassistantng.cartools.CarToolsActivity;
 
 /**
- * المزايا — one car-friendly home screen with large buttons to every feature,
- * so the whole app is reachable without hunting through launcher icons.
+ * المزايا — the themed launcher home: a car-friendly grid of large, rounded,
+ * gradient tiles (icon + label) reaching every feature. A gear tile opens the
+ * theme/sound settings. Appearance follows the selected {@link UiTheme}.
  */
 public class FeaturesHubActivity extends Activity {
 
+    // label, glyph, per-feature hue (used by the per-hue theme), target class
     private final Object[][] tiles = {
-            {"أوقات الصلاة", 0xFF1E5A46, PrayerTimesActivity.class},
-            {"القبلة", 0xFF1E4E5A, QiblaActivity.class},
-            {"التقويم الهجري", 0xFF3A2E5A, HijriActivity.class},
-            {"المسبحة", 0xFF2E5A3A, TasbihActivity.class},
-            {"الراديو", 0xFF5A3A2E, RadioActivity.class},
-            {"مشغّل الموسيقى", 0xFF2E3A5A, MusicPlayerActivity.class},
-            {"أصوات المحرك", 0xFF5A2E3A, EngineSoundActivity.class},
-            {"المترجم", 0xFF2E5A5A, TranslatorActivity.class},
-            {"محوّل الوحدات", 0xFF4A4A2E, UnitConverterActivity.class},
-            {"الحاسبة", 0xFF3A3A4A, CalculatorActivity.class},
-            {"المفكّرة", 0xFF4A3A2E, NotesActivity.class},
-            {"ميزان الاستواء", 0xFF2E4A3A, CarLevelActivity.class},
-            {"مذكّر الصيانة", 0xFF4A2E3A, MaintenanceActivity.class},
-            {"أدوات السيارة", 0xFF3A2E2E, CarToolsActivity.class},
+            {"أوقات الصلاة", "🕌", 0xFF1E5A46, PrayerTimesActivity.class},
+            {"القبلة", "🧭", 0xFF1E4E5A, QiblaActivity.class},
+            {"التقويم الهجري", "📅", 0xFF3A2E5A, HijriActivity.class},
+            {"المسبحة", "📿", 0xFF2E5A3A, TasbihActivity.class},
+            {"الراديو", "📻", 0xFF5A3A2E, RadioActivity.class},
+            {"مشغّل الموسيقى", "🎵", 0xFF2E3A5A, MusicPlayerActivity.class},
+            {"أصوات المحرك", "🔊", 0xFF5A2E3A, EngineSoundActivity.class},
+            {"المترجم", "🌐", 0xFF2E5A5A, TranslatorActivity.class},
+            {"محوّل الوحدات", "📐", 0xFF4A4A2E, UnitConverterActivity.class},
+            {"الحاسبة", "🔢", 0xFF3A3A4A, CalculatorActivity.class},
+            {"المفكّرة", "📝", 0xFF4A3A2E, NotesActivity.class},
+            {"ميزان الاستواء", "📏", 0xFF2E4A3A, CarLevelActivity.class},
+            {"مذكّر الصيانة", "🔧", 0xFF4A2E3A, MaintenanceActivity.class},
+            {"أدوات السيارة", "🚗", 0xFF3A2E2E, CarToolsActivity.class},
+            {"المظهر والأصوات", "🎨", 0xFF2E3A4A, ThemeSettingsActivity.class},
     };
 
-    @Override
-    protected void onCreate(Bundle b) {
-        super.onCreate(b);
+    @Override protected void onResume() { super.onResume(); build(); }
+
+    private void build() {
+        UiTheme.T t = UiTheme.theme(this);
+        boolean light = UiTheme.isLight(this);
+        int titleColor = light ? Color.rgb(21, 32, 43) : Color.WHITE;
+
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(Color.rgb(10, 15, 24));
+        sv.setBackground(UiTheme.windowBg(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        int pad = dp(14);
+        int pad = UiTheme.dp(this, 14);
         root.setPadding(pad, pad, pad, pad);
         sv.addView(root);
 
@@ -53,9 +60,9 @@ public class FeaturesHubActivity extends Activity {
         title.setText("بي واي دي الموصل بلس");
         title.setTextSize(24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(titleColor);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 0, 0, dp(12));
+        title.setPadding(0, 0, 0, UiTheme.dp(this, 12));
         root.addView(title);
 
         GridLayout grid = new GridLayout(this);
@@ -64,25 +71,41 @@ public class FeaturesHubActivity extends Activity {
         grid.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.addView(grid);
 
-        int gw = (getResources().getDisplayMetrics().widthPixels - dp(14) * 2 - dp(10) * cols) / cols;
-        for (Object[] t : tiles) {
-            TextView tile = new TextView(this);
-            tile.setText((String) t[0]);
-            tile.setTextColor(Color.WHITE);
-            tile.setTextSize(18);
-            tile.setTypeface(Typeface.DEFAULT_BOLD);
-            tile.setGravity(Gravity.CENTER);
-            tile.setBackgroundColor((int) (Integer) t[1]);
+        int gw = (getResources().getDisplayMetrics().widthPixels - pad * 2 - UiTheme.dp(this, 10) * cols) / cols;
+        for (Object[] tile : tiles) {
+            int hue = (int) (Integer) tile[2];
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setBackground(UiTheme.tileBg(this, hue));
+
+            TextView glyph = new TextView(this);
+            glyph.setText((String) tile[1]);
+            glyph.setTextSize(30);
+            glyph.setGravity(Gravity.CENTER);
+            cell.addView(glyph);
+
+            TextView label = new TextView(this);
+            label.setText((String) tile[0]);
+            label.setTextColor(t.text);
+            label.setTextSize(15);
+            label.setTypeface(Typeface.DEFAULT_BOLD);
+            label.setGravity(Gravity.CENTER);
+            label.setPadding(UiTheme.dp(this, 4), UiTheme.dp(this, 6), UiTheme.dp(this, 4), 0);
+            cell.addView(label);
+
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = gw; lp.height = dp(96);
-            lp.setMargins(dp(5), dp(5), dp(5), dp(5));
-            tile.setLayoutParams(lp);
-            final Class<?> cls = (Class<?>) t[2];
-            tile.setOnClickListener(v -> startActivity(new Intent(this, cls)));
-            grid.addView(tile);
+            lp.width = gw; lp.height = UiTheme.dp(this, 104);
+            lp.setMargins(UiTheme.dp(this, 5), UiTheme.dp(this, 5), UiTheme.dp(this, 5), UiTheme.dp(this, 5));
+            cell.setLayoutParams(lp);
+
+            final Class<?> cls = (Class<?>) tile[3];
+            cell.setOnClickListener(v -> {
+                UiSound.click(this);
+                startActivity(new Intent(this, cls));
+            });
+            grid.addView(cell);
         }
         setContentView(sv);
     }
-
-    private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 }

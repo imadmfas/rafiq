@@ -22,7 +22,7 @@ public class CalculatorActivity extends Activity {
         super.onCreate(b);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(12, 18, 28));
+        root.setBackground(UiTheme.contentBg(this));
         int pad = dp(12);
         root.setPadding(pad, pad, pad, pad);
 
