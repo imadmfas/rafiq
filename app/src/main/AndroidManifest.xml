@@ -236,6 +236,47 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".features.FeaturesHubActivity"
+            android:exported="true"
+            android:label="المزايا"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".features.CalculatorActivity"
+            android:exported="true"
+            android:label="الحاسبة"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".features.NotesActivity"
+            android:exported="true"
+            android:label="المفكّرة"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".features.UnitConverterActivity"
+            android:exported="true"
+            android:label="محوّل الوحدات"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <!-- Car tools (probe + grant engine ported from Rafiq): a second launcher icon. -->
         <activity
             android:name=".cartools.CarToolsActivity"
