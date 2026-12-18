@@ -13,6 +13,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.bydassistantng.cartools.CarToolsActivity;
+import com.bydassistantng.ui.MainActivity;
 
 /**
  * المزايا — the themed launcher home: a car-friendly grid of large, rounded,
@@ -23,6 +24,7 @@ public class FeaturesHubActivity extends Activity {
 
     // label, glyph, per-feature hue (used by the per-hue theme), target class
     private final Object[][] tiles = {
+            {"المساعد الصوتي", "🎙️", 0xFF245A4A, MainActivity.class},
             {"أوقات الصلاة", "🕌", 0xFF1E5A46, PrayerTimesActivity.class},
             {"القبلة", "🧭", 0xFF1E4E5A, QiblaActivity.class},
             {"التقويم الهجري", "📅", 0xFF3A2E5A, HijriActivity.class},
