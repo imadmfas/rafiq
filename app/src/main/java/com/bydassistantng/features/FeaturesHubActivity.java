@@ -7,6 +7,7 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -66,6 +67,7 @@ public class FeaturesHubActivity extends Activity {
             {"الساعة العالمية", "🕐", 0xFF3A4A5A, WorldClockActivity.class},
             {"قارئ QR", "🔳", 0xFF3A3A3A, QrScannerActivity.class},
             {"أدوات السيارة", "🚗", 0xFF3A2E2E, CarToolsActivity.class},
+            {"أستوديو الواجهة", "✨", 0xFF3A2E5A, InterfaceStudioActivity.class},
             {"المظهر والأصوات", "🎨", 0xFF2E3A4A, ThemeSettingsActivity.class},
     };
 
@@ -76,8 +78,11 @@ public class FeaturesHubActivity extends Activity {
         boolean light = UiTheme.isLight(this);
         int titleColor = light ? Color.rgb(21, 32, 43) : Color.WHITE;
 
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackground(UiTheme.windowBg(this));
+        frame.addView(new AmbientEffectView(this), new FrameLayout.LayoutParams(-1, -1));
+
         ScrollView sv = new ScrollView(this);
-        sv.setBackground(UiTheme.windowBg(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -135,6 +140,7 @@ public class FeaturesHubActivity extends Activity {
             });
             grid.addView(cell);
         }
-        setContentView(sv);
+        frame.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(frame);
     }
 }

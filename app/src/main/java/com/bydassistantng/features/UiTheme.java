@@ -51,6 +51,16 @@ public final class UiTheme {
     public static boolean soundOn(Context c) { return p(c).getBoolean("sound", true); }
     public static void setSoundOn(Context c, boolean on) { p(c).edit().putBoolean("sound", on).apply(); }
 
+    // «أستوديو الواجهة» — animated ambient effect behind the launcher.
+    public static final String[] EFFECTS = {"بدون", "أسهم متتابعة", "عمود أسهم", "شرطات", "نقاط", "هالة", "سهم واحد"};
+    public static int effect(Context c) {
+        int i = p(c).getInt("effect", 1);
+        return (i < 0 || i >= EFFECTS.length) ? 1 : i;
+    }
+    public static void setEffect(Context c, int i) { p(c).edit().putInt("effect", i).apply(); }
+    public static float effectSpeed(Context c) { return p(c).getFloat("effect_speed", 1f); }
+    public static void setEffectSpeed(Context c, float s) { p(c).edit().putFloat("effect_speed", s).apply(); }
+
     public static boolean isLight(Context c) { return currentIndex(c) == 5; }
 
     /** Window/background gradient for the current theme. */

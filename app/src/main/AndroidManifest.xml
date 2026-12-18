@@ -267,6 +267,8 @@
         <activity android:name=".features.RoadRushActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <activity android:name=".features.InterfaceStudioActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".features.DashboardActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".features.SoundMeterActivity" android:exported="true"
