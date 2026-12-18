@@ -214,6 +214,17 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".features.TranslatorActivity"
+            android:exported="true"
+            android:label="المترجم"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <!-- Car tools (probe + grant engine ported from Rafiq): a second launcher icon. -->
         <activity
             android:name=".cartools.CarToolsActivity"

@@ -193,6 +193,9 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)
 
+    // On-device translation (downloads language packs on first use, then works offline)
+    implementation("com.google.mlkit:translate:17.0.3")
+
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
