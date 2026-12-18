@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         root.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(this);
-        title.setText("رفيق — مساعد السيارة  (0.3.0)");
+        title.setText("بي واي دي الموصل بلس  (0.3.1)");
         title.setTextSize(26);
         title.setTextColor(Color.WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);

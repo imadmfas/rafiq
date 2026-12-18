@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="net.drimad.rafiq" android:versionCode="3" android:versionName="0.3.0">
+    package="net.drimad.rafiq" android:versionCode="4" android:versionName="0.3.1">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="29"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -133,7 +133,7 @@
     <uses-permission android:name="android.permission.BYD_AUTO_TYRE_GET"/>
     <uses-permission android:name="android.permission.BYD_CAMERA"/>
     <uses-permission android:name="com.android.permission.BYD_AUTO_MATED_TEST"/>
-    <application android:label="رفيق" android:icon="@mipmap/ic_launcher"
+    <application android:label="بي واي دي الموصل بلس" android:icon="@mipmap/ic_launcher"
         android:supportsRtl="true" android:requestLegacyExternalStorage="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true"
