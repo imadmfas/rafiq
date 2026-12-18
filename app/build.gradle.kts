@@ -196,6 +196,12 @@ dependencies {
     // On-device translation (downloads language packs on first use, then works offline)
     implementation("com.google.mlkit:translate:17.0.3")
 
+    // CameraX — camera preview, photo capture, and DVR video recording
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
+    implementation("androidx.camera:camera-video:1.3.4")
+
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)

@@ -51,6 +51,8 @@ public class FeaturesHubActivity extends Activity {
             {"شاشة الترحيب", "👋", 0xFF2E4A5A, WelcomeActivity.class},
             {"لعبة اللهجة", "🗣️", 0xFF5A4A3A, DialectGameActivity.class},
             {"سباق الطريق", "🏎️", 0xFF5A2E3A, RoadRushActivity.class},
+            {"الكاميرا", "📷", 0xFF2E4A4A, CameraViewActivity.class},
+            {"مسجّل الطريق", "🎥", 0xFF4A2E2E, DvrActivity.class},
             {"أدوات السيارة", "🚗", 0xFF3A2E2E, CarToolsActivity.class},
             {"المظهر والأصوات", "🎨", 0xFF2E3A4A, ThemeSettingsActivity.class},
     };

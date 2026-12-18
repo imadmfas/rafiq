@@ -43,6 +43,8 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!-- Lets the app see which maps apps can handle a navigation request (package visibility). -->
     <queries>
@@ -263,6 +265,11 @@
         <activity android:name=".features.DialectGameActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".features.RoadRushActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <activity android:name=".features.CameraViewActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.DvrActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <!-- Car tools (probe + grant engine ported from Rafiq): a second launcher icon. -->
