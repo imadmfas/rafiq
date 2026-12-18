@@ -159,6 +159,8 @@ public class PrayerTimesActivity extends Activity {
     private void update() {
         Calendar now = Calendar.getInstance(TimeZone.getTimeZone("Asia/Baghdad"));
         double[] t = compute(now, CITY_COORDS[city][0], CITY_COORDS[city][1], 3.0, METHODS[method]);
+        // per-prayer adjustment in minutes, set in Settings → Prayer
+        for (int i = 0; i < t.length; i++) t[i] += prefs.getInt("off_" + i, 0) / 60.0;
         double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0 + now.get(Calendar.SECOND) / 3600.0;
 
         int next = -1;
@@ -185,7 +187,19 @@ public class PrayerTimesActivity extends Activity {
 
     // ---- astronomical core (verified against Baghdad reference) ----
 
-    private static double[] compute(Calendar cal, double lat, double lng, double tz, double[] m) {
+    /** Today's six times (hours, with each prayer's adjustment), for the shell's prayer settings. */
+    public static double[] todayTimes(android.content.Context c) {
+        SharedPreferences p = c.getSharedPreferences("prayer", android.content.Context.MODE_PRIVATE);
+        int ci = Math.max(0, Math.min(CITY_COORDS.length - 1, p.getInt("city", 0)));
+        int me = Math.max(0, Math.min(METHODS.length - 1, p.getInt("method", 0)));
+        double[] t = compute(Calendar.getInstance(TimeZone.getTimeZone("Asia/Baghdad")), CITY_COORDS[ci][0], CITY_COORDS[ci][1], 3.0, METHODS[me]);
+        for (int i = 0; i < t.length; i++) t[i] += p.getInt("off_" + i, 0) / 60.0;
+        return t;
+    }
+
+    public static final String[] NAMES = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
+
+    static double[] compute(Calendar cal, double lat, double lng, double tz, double[] m) {
         int y = cal.get(Calendar.YEAR), mo = cal.get(Calendar.MONTH) + 1, d = cal.get(Calendar.DAY_OF_MONTH);
         double jd = julian(y, mo, d) + (12 - lng / 15) / 24;
         double[] sp = sunPos(jd);

@@ -332,6 +332,54 @@
         <activity android:name=".features.DvrActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <!-- The shell: the car-screen home with bottom bar (home, voice, apps, statistics, settings). -->
+        <activity android:name=".shell.ShellActivity" android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+        <!-- Enabled only when the user picks "the app as home screen" in Settings → Appearance. -->
+        <activity-alias
+            android:name=".shell.ShellHome"
+            android:targetActivity=".shell.ShellActivity"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity android:name=".shell.ExteriorSpeakerActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".shell.WarningLightsActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".shell.ShareAppActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".shell.ArrivalRemindersActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".shell.ChildLockActivity" android:exported="false"
+            android:lockTaskMode="if_whitelisted"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".shell.PhoneLinkActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".shell.BackupActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <service
+            android:name=".shell.FloatingService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="floating date, song, car data and speed limit shown over the head unit" />
+        </service>
+        <service
+            android:name=".shell.PhoneLink"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="local web control page for the owner's paired phone on the car's Wi-Fi" />
+        </service>
+
         <!-- Car tools (probe + grant engine ported from Rafiq): a second launcher icon. -->
         <activity
             android:name=".cartools.CarToolsActivity"

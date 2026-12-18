@@ -36,11 +36,22 @@ public class SplashActivity extends Activity {
         root.addView(logo, lp);
         setContentView(root);
 
-        UiSound.confirm(this);
+        android.content.SharedPreferences shell = getSharedPreferences("shell", MODE_PRIVATE);
+        String sound = shell.getString("welcome_sound", "first_of_day");
+        String today = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date());
+        if ("every_start".equals(sound) || ("first_of_day".equals(sound) && !today.equals(shell.getString("welcome_day", "")))) {
+            UiSound.confirm(this);
+            shell.edit().putString("welcome_day", today).apply();
+        }
+        boolean screen = shell.getBoolean("welcome_screen", true);
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            startActivity(new Intent(this, FeaturesHubActivity.class));
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            finish();
-        }, 1400);
+            Runnable go = () -> {
+                startActivity(new Intent(this, com.bydassistantng.shell.ShellActivity.class));
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+            };
+            if (shell.getBoolean("lock_home", false)) com.bydassistantng.shell.Pin.ask(this, "أدخل الرمز السري", go, this::finish);
+            else go.run();
+        }, screen ? 1400 : 10);
     }
 }

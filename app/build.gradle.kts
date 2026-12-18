@@ -208,6 +208,9 @@ dependencies {
     // QR / barcode scanning (on-device)
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
 
+    // QR code generation (share link, phone pairing)
+    implementation("com.google.zxing:core:3.5.3")
+
     // CameraX — camera preview, photo capture, and DVR video recording
     implementation("androidx.camera:camera-camera2:1.3.4")
     implementation("androidx.camera:camera-lifecycle:1.3.4")

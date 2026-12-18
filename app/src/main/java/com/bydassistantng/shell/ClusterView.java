@@ -1,0 +1,231 @@
+package com.bydassistantng.shell;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.view.View;
+
+import java.util.Locale;
+
+/**
+ * The home screen's instrument cluster, drawn in code in one of several styles:
+ * a central speed tunnel with the gear letters, flanked by panels for 0–100,
+ * power, battery and range. A dash stands for a value the car did not give.
+ */
+public class ClusterView extends View {
+
+    public static final String[] STYLE_NAMES = {"Tunnel", "Vector", "Turbo", "Hyper Sport", "دائري كلاسيكي", "عربي", "فاخر ذهبي", "Minimal"};
+    /** Group of each style for the gallery filter: 0 designs, 1 Arabic, 2 sport, 3 luxury. */
+    public static final int[] STYLE_GROUP = {0, 2, 2, 2, 0, 1, 3, 0};
+
+    private int style;
+    private double speed = -1, soc = -1, range = -1, power = Double.NaN, peak = Double.NaN, zeroTo100 = -1;
+    private String gear = "";
+    private boolean arabicDigits;
+
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path = new Path();
+    private final RectF r = new RectF();
+
+    public ClusterView(Context c) {
+        super(c);
+        setLayerType(LAYER_TYPE_HARDWARE, null);
+    }
+
+    public void setStyle(int s) { style = Math.max(0, Math.min(STYLE_NAMES.length - 1, s)); arabicDigits = style == 5; invalidate(); }
+
+    public void setData(Double speed, String gear, Double soc, Double range, Double power, Double peak, Double zeroTo100) {
+        this.speed = speed == null ? -1 : speed;
+        this.gear = gear == null ? "" : gear;
+        this.soc = soc == null ? -1 : soc;
+        this.range = range == null ? -1 : range;
+        this.power = power == null ? Double.NaN : power;
+        this.peak = peak == null ? Double.NaN : peak;
+        this.zeroTo100 = zeroTo100 == null ? -1 : zeroTo100;
+        invalidate();
+    }
+
+    private int[] colors() {
+        switch (style) {
+            case 1: return new int[]{0xFF22D3EE, 0xFF0EA5E9, 0xFF0B1A2C};
+            case 2: return new int[]{0xFFFACC15, 0xFFEAB308, 0xFF1A1708};
+            case 3: return new int[]{0xFFFF7A1A, 0xFFEF4444, 0xFF1C0F0B};
+            case 4: return new int[]{0xFF60A5FA, 0xFF3B82F6, 0xFF0D1626};
+            case 5: return new int[]{0xFF34D399, 0xFF10B981, 0xFF0A1A14};
+            case 6: return new int[]{0xFFE7C66B, 0xFFB8862E, 0xFF17120A};
+            case 7: return new int[]{0xFFE5E7EB, 0xFF94A3B8, 0xFF0F1420};
+            default: return new int[]{0xFFFF2E88, 0xFFE11D74, 0xFF1A0D18};
+        }
+    }
+
+    private String num(String s) {
+        if (!arabicDigits) return s;
+        StringBuilder b = new StringBuilder();
+        for (char ch : s.toCharArray()) b.append(ch >= '0' && ch <= '9' ? (char) ('٠' + (ch - '0')) : ch);
+        return b.toString();
+    }
+
+    @Override
+    protected void onDraw(Canvas cv) {
+        int w = getWidth(), h = getHeight();
+        if (w == 0 || h == 0) return;
+        int[] col = colors();
+        float d = getResources().getDisplayMetrics().density;
+
+        if (style == 4) { drawRound(cv, w, h, col, d); return; }
+
+        // ---- central tunnel ----
+        float topW = w * 0.34f, botW = w * 0.20f;
+        float cx = w / 2f, top = h * 0.04f, bot = h * 0.96f;
+        path.reset();
+        path.moveTo(cx - topW / 2, top);
+        path.lineTo(cx + topW / 2, top);
+        path.lineTo(cx + botW / 2, bot);
+        path.lineTo(cx - botW / 2, bot);
+        path.close();
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new LinearGradient(0, top, 0, bot, (col[0] & 0x00FFFFFF) | 0x55000000, col[2], Shader.TileMode.CLAMP));
+        cv.drawPath(path, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3 * d);
+        p.setColor(col[0]);
+        cv.drawLine(cx - topW / 2, top, cx - botW / 2, bot, p);
+        cv.drawLine(cx + topW / 2, top, cx + botW / 2, bot, p);
+
+        // speed bar ticks at the tunnel's sides, lit up to the current speed
+        int ticks = 18;
+        double frac = speed < 0 ? 0 : Math.min(1, speed / 200.0);
+        p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < ticks; i++) {
+            float t0 = top + (bot - top) * (1 - (i + 1f) / ticks);
+            float t1 = t0 + (bot - top) / ticks * 0.6f;
+            boolean lit = i < Math.round(frac * ticks);
+            p.setColor(lit ? col[0] : 0x33FFFFFF);
+            float xl = cx - topW / 2 + (topW - botW) / 2 * (t0 - top) / (bot - top);
+            cv.drawRect(xl - 12 * d, t0, xl - 4 * d, t1, p);
+            float xr = cx + topW / 2 - (topW - botW) / 2 * (t0 - top) / (bot - top);
+            cv.drawRect(xr + 4 * d, t0, xr + 12 * d, t1, p);
+        }
+
+        // labels
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        p.setColor(col[0]);
+        p.setTextSize(11 * d);
+        p.setLetterSpacing(0.3f);
+        cv.drawText(style == 5 ? "قيادة" : "DRIVE", cx, top + h * 0.12f, p);
+        p.setLetterSpacing(0f);
+        p.setColor(0xFFFFFFFF);
+        p.setTextSize(h * 0.26f);
+        String sp = speed < 0 ? "—" : String.valueOf(Math.round(speed));
+        cv.drawText(num(sp), cx, top + h * 0.50f, p);
+        p.setTextSize(10 * d);
+        p.setColor(0xFFB8C2D3);
+        cv.drawText(style == 5 ? "كم/س" : "KM/H", cx, top + h * 0.62f, p);
+
+        // gear letters
+        String[] gears = {"P", "R", "N", "D"};
+        float gy = top + h * 0.78f;
+        float gx0 = cx - 36 * d;
+        p.setTextSize(13 * d);
+        for (int i = 0; i < 4; i++) {
+            boolean on = gears[i].equals(gear);
+            p.setColor(on ? col[0] : 0x88FFFFFF);
+            p.setFakeBoldText(on);
+            cv.drawText(gears[i], gx0 + i * 24 * d, gy, p);
+        }
+        p.setFakeBoldText(false);
+
+        // ---- side panels ----
+        float pw = w * 0.28f, ph = h * 0.40f, gap = h * 0.06f;
+        panel(cv, d, col, w * 0.03f, top, pw, ph, style == 5 ? "٠-١٠٠ كم/س" : "0-100 KM/H",
+                zeroTo100 < 0 ? "—" : String.format(Locale.US, "%.1f", zeroTo100), "s",
+                style == 5 ? "انطلاق من الوقوف" : "STANDING START", -1);
+        panel(cv, d, col, w * 0.03f, top + ph + gap, pw, ph, style == 5 ? "القدرة" : "POWER",
+                Double.isNaN(power) ? "—" : ((power > 0 ? "+" : "") + Math.round(power)), "kW",
+                Double.isNaN(peak) ? "" : ((style == 5 ? "الذروة " : "PEAK ") + Math.round(peak) + " kW"), -1);
+        panel(cv, d, col, w * 0.69f, top, pw, ph, style == 5 ? "البطارية" : "BATTERY",
+                soc < 0 ? "—" : String.valueOf(Math.round(soc)), "%", null, soc < 0 ? 0 : soc / 100.0);
+        panel(cv, d, col, w * 0.69f, top + ph + gap, pw, ph, style == 5 ? "المدى" : "RANGE",
+                range < 0 ? "—" : String.valueOf(Math.round(range)), "km", null, -1);
+    }
+
+    private void panel(Canvas cv, float d, int[] col, float x, float y, float pw, float ph, String label, String value,
+                       String unit, String foot, double bar) {
+        r.set(x, y, x + pw, y + ph);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0x14FFFFFF);
+        float rad = style == 3 || style == 1 ? 4 * d : 12 * d;
+        cv.drawRoundRect(r, rad, rad, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1 * d);
+        p.setColor((col[0] & 0x00FFFFFF) | 0x55000000);
+        cv.drawRoundRect(r, rad, rad, p);
+        p.setStyle(Paint.Style.FILL);
+
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setColor(0xFFB8C2D3);
+        p.setTextSize(9 * d);
+        p.setLetterSpacing(0.15f);
+        cv.drawText(label, x + 10 * d, y + 16 * d, p);
+        p.setLetterSpacing(0f);
+        p.setColor(0xFFFFFFFF);
+        p.setTextSize(ph * 0.38f);
+        p.setFakeBoldText(true);
+        String v = num(value);
+        cv.drawText(v, x + 12 * d, y + ph * 0.66f, p);
+        float vw = p.measureText(v);
+        p.setFakeBoldText(false);
+        p.setTextSize(10 * d);
+        p.setColor(0xFFB8C2D3);
+        cv.drawText(unit, x + 16 * d + vw, y + ph * 0.66f, p);
+        if (foot != null && !foot.isEmpty()) {
+            p.setTextSize(8.5f * d);
+            cv.drawText(num(foot), x + 12 * d, y + ph - 8 * d, p);
+        }
+        if (bar >= 0) {
+            int segs = 10;
+            float bw = (pw - 24 * d) / segs;
+            for (int i = 0; i < segs; i++) {
+                p.setColor(i < Math.round(bar * segs) ? col[0] : 0x33FFFFFF);
+                cv.drawRect(x + 12 * d + i * bw, y + ph - 12 * d, x + 12 * d + i * bw + bw * 0.7f, y + ph - 8 * d, p);
+            }
+        }
+    }
+
+    private void drawRound(Canvas cv, int w, int h, int[] col, float d) {
+        float cx = w / 2f, cy = h * 0.55f, rad = Math.min(w * 0.22f, h * 0.45f);
+        r.set(cx - rad, cy - rad, cx + rad, cy + rad);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(10 * d);
+        p.setColor(0x22FFFFFF);
+        cv.drawArc(r, 135, 270, false, p);
+        double frac = speed < 0 ? 0 : Math.min(1, speed / 200.0);
+        p.setColor(col[0]);
+        cv.drawArc(r, 135, (float) (270 * frac), false, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setColor(0xFFFFFFFF);
+        p.setTextSize(rad * 0.6f);
+        p.setFakeBoldText(true);
+        cv.drawText(speed < 0 ? "—" : String.valueOf(Math.round(speed)), cx, cy + rad * 0.15f, p);
+        p.setFakeBoldText(false);
+        p.setTextSize(11 * d);
+        p.setColor(0xFFB8C2D3);
+        cv.drawText("km/h  " + gear, cx, cy + rad * 0.45f, p);
+        // battery and range under the left and right side
+        p.setTextSize(14 * d);
+        p.setColor(0xFFFFFFFF);
+        cv.drawText((soc < 0 ? "—" : Math.round(soc) + "%") + "  🔋", w * 0.15f, cy, p);
+        cv.drawText((range < 0 ? "—" : Math.round(range) + " km") + "  ⟶", w * 0.85f, cy, p);
+        cv.drawText(Double.isNaN(power) ? "— kW" : Math.round(power) + " kW", w * 0.15f, cy + 30 * d, p);
+        cv.drawText(zeroTo100 < 0 ? "0-100 —" : String.format(Locale.US, "0-100 %.1fs", zeroTo100), w * 0.85f, cy + 30 * d, p);
+    }
+}

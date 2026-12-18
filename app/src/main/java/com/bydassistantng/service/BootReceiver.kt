@@ -55,6 +55,21 @@ class BootReceiver : BroadcastReceiver() {
             runCatching { EntryPointAccessors.fromApplication(context.applicationContext, BootEntryPoint::class.java).greeting().onWake() }
                 .onFailure { AppLogger.logError(TAG, "Could not tell the greeting about the wake", it) }
         }
+        // The shell: floating elements, phone control, and opening the app when the screen starts (Settings → Connection).
+        if (wake) {
+            runCatching {
+                val shell = context.getSharedPreferences("shell", Context.MODE_PRIVATE)
+                com.bydassistantng.shell.FloatingService.sync(context.applicationContext)
+                com.bydassistantng.shell.PhoneLink.sync(context.applicationContext)
+                val mode = shell.getString("display_mode", "open_on_start")
+                if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED && shell.getBoolean("open_on_boot", true) && mode != "byd") {
+                    context.startActivity(
+                        Intent(context, com.bydassistantng.features.SplashActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                    shell.edit().putString("boot_log", System.currentTimeMillis().toString() + " " + intent.action).apply()
+                }
+            }.onFailure { AppLogger.logError(TAG, "Shell start at wake failed", it) }
+        }
         // Off the main thread (and kept alive past onReceive) because it may wait a few seconds to see
         // whether the system binds the service by itself before nudging it.
         val pending = goAsync()
