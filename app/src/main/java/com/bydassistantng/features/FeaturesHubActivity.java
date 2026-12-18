@@ -67,6 +67,7 @@ public class FeaturesHubActivity extends Activity {
             {"الساعة العالمية", "🕐", 0xFF3A4A5A, WorldClockActivity.class},
             {"قارئ QR", "🔳", 0xFF3A3A3A, QrScannerActivity.class},
             {"أدوات السيارة", "🚗", 0xFF3A2E2E, CarToolsActivity.class},
+            {"التحكّم بالمكيف", "❄️", 0xFF2E4A5A, CarControlSetupActivity.class},
             {"أستوديو الواجهة", "✨", 0xFF3A2E5A, InterfaceStudioActivity.class},
             {"المظهر والأصوات", "🎨", 0xFF2E3A4A, ThemeSettingsActivity.class},
     };

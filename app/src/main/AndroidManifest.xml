@@ -45,6 +45,9 @@
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Lets the app see which maps apps can handle a navigation request (package visibility). -->
     <queries>
@@ -266,6 +269,33 @@
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".features.RoadRushActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <activity android:name=".features.CarControlSetupActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <!-- Climate control via accessibility (operates the car's own climate UI). User-enabled. -->
+        <service
+            android:name=".features.ClimateAccessibilityService"
+            android:exported="true"
+            android:label="تحكّم بي واي دي الموصل بلس بالمكيف"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/climate_service_config" />
+        </service>
+
+        <!-- Floating control buttons overlay. -->
+        <service
+            android:name=".features.OverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="floating car-control buttons shown over the head unit" />
+        </service>
 
         <activity android:name=".features.InterfaceStudioActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />

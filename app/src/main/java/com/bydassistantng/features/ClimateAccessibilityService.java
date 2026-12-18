@@ -1,0 +1,96 @@
+package com.bydassistantng.features;
+
+import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.GestureDescription;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.text.SimpleDateFormat;
+import java.util.Locale;
+
+/**
+ * خدمة التحكّم بالمكيف — an Accessibility service that controls the car by operating
+ * its OWN on-screen climate UI (the same sanctioned path SmartBYD uses): it can
+ * capture the current screen's node tree to learn the controls, then tap a control
+ * by its text/description or by screen coordinates. The user enables it themselves
+ * in Accessibility settings; it does nothing until then and holds no car permission.
+ */
+public class ClimateAccessibilityService extends AccessibilityService {
+
+    public static ClimateAccessibilityService instance;
+
+    @Override public void onServiceConnected() { super.onServiceConnected(); instance = this; }
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
+    @Override public void onInterrupt() { }
+    @Override public void onDestroy() { instance = null; super.onDestroy(); }
+
+    /** Dump the active window's interactive node tree to a file, for mapping the climate controls. */
+    public String captureTree() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return null;
+        StringBuilder sb = new StringBuilder();
+        sb.append("# التقاط واجهة: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new java.util.Date())).append("\n");
+        sb.append("# package: ").append(root.getPackageName()).append("\n\n");
+        walk(root, 0, sb);
+        try {
+            File dir = getExternalFilesDir("capture");
+            if (dir != null && !dir.exists()) dir.mkdirs();
+            File f = new File(dir, "climate_" + System.currentTimeMillis() + ".txt");
+            try (FileWriter w = new FileWriter(f)) { w.write(sb.toString()); }
+            return f.getAbsolutePath();
+        } catch (Exception ex) { return null; }
+    }
+
+    private void walk(AccessibilityNodeInfo n, int depth, StringBuilder sb) {
+        if (n == null) return;
+        CharSequence txt = n.getText(), desc = n.getContentDescription();
+        String id = n.getViewIdResourceName();
+        boolean clickable = n.isClickable();
+        if ((txt != null && txt.length() > 0) || (desc != null && desc.length() > 0) || id != null || clickable) {
+            Rect r = new Rect(); n.getBoundsInScreen(r);
+            for (int i = 0; i < depth; i++) sb.append("  ");
+            sb.append(clickable ? "[زر] " : "");
+            if (txt != null && txt.length() > 0) sb.append("نص=\"").append(txt).append("\" ");
+            if (desc != null && desc.length() > 0) sb.append("وصف=\"").append(desc).append("\" ");
+            if (id != null) sb.append("id=").append(id).append(" ");
+            sb.append("@[").append(r.centerX()).append(",").append(r.centerY()).append("]\n");
+        }
+        for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), depth + 1, sb);
+    }
+
+    /** Find a clickable node whose text or description contains the label and click it. */
+    public boolean tapByText(String label) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        AccessibilityNodeInfo hit = findByText(root, label);
+        if (hit == null) return false;
+        AccessibilityNodeInfo clickable = hit;
+        while (clickable != null && !clickable.isClickable()) clickable = clickable.getParent();
+        if (clickable != null) return clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        Rect r = new Rect(); hit.getBoundsInScreen(r);
+        return tapAt(r.centerX(), r.centerY());
+    }
+
+    private AccessibilityNodeInfo findByText(AccessibilityNodeInfo n, String label) {
+        if (n == null) return null;
+        CharSequence t = n.getText(), d = n.getContentDescription();
+        if ((t != null && t.toString().contains(label)) || (d != null && d.toString().contains(label))) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo r = findByText(n.getChild(i), label);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    /** Tap at absolute screen coordinates via a dispatched gesture. */
+    public boolean tapAt(int x, int y) {
+        Path p = new Path(); p.moveTo(x, y);
+        GestureDescription g = new GestureDescription.Builder()
+                .addStroke(new GestureDescription.StrokeDescription(p, 0, 60)).build();
+        return dispatchGesture(g, null, null);
+    }
+}
