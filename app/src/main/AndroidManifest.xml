@@ -267,6 +267,16 @@
         <activity android:name=".features.RoadRushActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <activity android:name=".features.SpeedometerActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.WeatherActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.TimerActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.FlashlightActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.SystemInfoActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".features.CameraViewActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".features.DvrActivity" android:exported="true"

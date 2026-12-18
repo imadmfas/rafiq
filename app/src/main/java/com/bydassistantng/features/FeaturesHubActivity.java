@@ -53,6 +53,11 @@ public class FeaturesHubActivity extends Activity {
             {"سباق الطريق", "🏎️", 0xFF5A2E3A, RoadRushActivity.class},
             {"الكاميرا", "📷", 0xFF2E4A4A, CameraViewActivity.class},
             {"مسجّل الطريق", "🎥", 0xFF4A2E2E, DvrActivity.class},
+            {"السرعة الرقمية", "⏱️", 0xFF2E5A4A, SpeedometerActivity.class},
+            {"الطقس", "🌤️", 0xFF2E4A5A, WeatherActivity.class},
+            {"المؤقّت", "⏲️", 0xFF4A4A2E, TimerActivity.class},
+            {"الكشّاف", "🔦", 0xFF4A4A3A, FlashlightActivity.class},
+            {"حالة الجهاز", "📱", 0xFF3A3A4A, SystemInfoActivity.class},
             {"أدوات السيارة", "🚗", 0xFF3A2E2E, CarToolsActivity.class},
             {"المظهر والأصوات", "🎨", 0xFF2E3A4A, ThemeSettingsActivity.class},
     };
