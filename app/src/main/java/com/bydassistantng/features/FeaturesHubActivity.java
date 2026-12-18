@@ -46,6 +46,11 @@ public class FeaturesHubActivity extends Activity {
             {"عدّاد الأجرة", "🚕", 0xFF5A5A2E, TaxiActivity.class},
             {"سجلّ الرحلات", "🧳", 0xFF2E5A5A, TripsActivity.class},
             {"تذكير المقعد الخلفي", "👶", 0xFF5A3A4A, BackSeatActivity.class},
+            {"مؤثّر الموجات", "📊", 0xFF2E5A3A, MusicFramesActivity.class},
+            {"عرض الإضاءة", "✨", 0xFF4A2E5A, LightShowActivity.class},
+            {"شاشة الترحيب", "👋", 0xFF2E4A5A, WelcomeActivity.class},
+            {"لعبة اللهجة", "🗣️", 0xFF5A4A3A, DialectGameActivity.class},
+            {"سباق الطريق", "🏎️", 0xFF5A2E3A, RoadRushActivity.class},
             {"أدوات السيارة", "🚗", 0xFF3A2E2E, CarToolsActivity.class},
             {"المظهر والأصوات", "🎨", 0xFF2E3A4A, ThemeSettingsActivity.class},
     };
