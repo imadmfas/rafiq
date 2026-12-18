@@ -267,6 +267,12 @@
         <activity android:name=".features.RoadRushActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <activity android:name=".features.VoiceRecorderActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.CurrencyActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.FuelCostActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".features.SpeedometerActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".features.WeatherActivity" android:exported="true"
