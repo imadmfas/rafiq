@@ -35,7 +35,7 @@ public class WelcomeActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.setBackground(UiTheme.windowBg(this));
+        root.setBackground(null);
 
         greeting = new TextView(this);
         greeting.setTextColor(Color.rgb(120, 220, 170)); greeting.setTextSize(28);
@@ -52,7 +52,11 @@ public class WelcomeActivity extends Activity {
         dates.setGravity(Gravity.CENTER); dates.setPadding(0, UiTheme.dp(this,8), 0, 0);
         root.addView(dates);
 
-        setContentView(root);
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.setBackground(UiTheme.windowBg(this));
+        frame.addView(new AmbientEffectView(this), new android.widget.FrameLayout.LayoutParams(-1, -1));
+        frame.addView(root, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(frame);
     }
 
     @Override protected void onResume() { super.onResume(); tick.run(); }

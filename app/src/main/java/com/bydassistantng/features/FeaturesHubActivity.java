@@ -68,6 +68,7 @@ public class FeaturesHubActivity extends Activity {
             {"قارئ QR", "🔳", 0xFF3A3A3A, QrScannerActivity.class},
             {"أدوات السيارة", "🚗", 0xFF3A2E2E, CarToolsActivity.class},
             {"التحكّم بالمكيف", "❄️", 0xFF2E4A5A, CarControlSetupActivity.class},
+            {"الشاشة المقسّمة", "▣", 0xFF2E4A4A, SplitScreenActivity.class},
             {"أستوديو الواجهة", "✨", 0xFF3A2E5A, InterfaceStudioActivity.class},
             {"المظهر والأصوات", "🎨", 0xFF2E3A4A, ThemeSettingsActivity.class},
     };
