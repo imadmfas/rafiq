@@ -38,7 +38,7 @@ public class SettingsPage implements Page {
 
     private final ShellActivity a;
     private final LinearLayout root, body;
-    private final ScrollView scroll;
+    private ScrollView scroll;
     private final TextView[] tabs = new TextView[6];
     private int tab;
     private int galleryGroup = -1;
