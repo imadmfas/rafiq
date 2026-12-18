@@ -61,6 +61,10 @@ public class FeaturesHubActivity extends Activity {
             {"المسجّل الصوتي", "🎙️", 0xFF4A2E4A, VoiceRecorderActivity.class},
             {"محوّل العملات", "💱", 0xFF2E5A3A, CurrencyActivity.class},
             {"تكلفة الوقود", "⛽", 0xFF5A4A2E, FuelCostActivity.class},
+            {"لوحة القيادة", "📍", 0xFF2E5A5A, DashboardActivity.class},
+            {"مقياس الضجيج", "🔈", 0xFF4A3A5A, SoundMeterActivity.class},
+            {"الساعة العالمية", "🕐", 0xFF3A4A5A, WorldClockActivity.class},
+            {"قارئ QR", "🔳", 0xFF3A3A3A, QrScannerActivity.class},
             {"أدوات السيارة", "🚗", 0xFF3A2E2E, CarToolsActivity.class},
             {"المظهر والأصوات", "🎨", 0xFF2E3A4A, ThemeSettingsActivity.class},
     };
