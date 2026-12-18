@@ -42,6 +42,10 @@ public final class UiTheme {
     private static SharedPreferences p(Context c) { return c.getSharedPreferences("ui", Context.MODE_PRIVATE); }
 
     public static int currentIndex(Context c) {
+        if (autoTheme(c)) {
+            int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+            return (hour >= 6 && hour < 18) ? 5 : 0;   // فاتح نهارًا، داكن ليلًا
+        }
         int i = p(c).getInt("theme", 0);
         return (i < 0 || i >= THEMES.length) ? 0 : i;
     }
@@ -52,7 +56,12 @@ public final class UiTheme {
     public static void setSoundOn(Context c, boolean on) { p(c).edit().putBoolean("sound", on).apply(); }
 
     // «أستوديو الواجهة» — animated ambient effect behind the launcher.
-    public static final String[] EFFECTS = {"بدون", "أسهم متتابعة", "عمود أسهم", "شرطات", "نقاط", "هالة", "سهم واحد"};
+    public static final String[] EFFECTS = {"بدون", "أسهم متتابعة", "عمود أسهم", "شرطات", "نقاط", "هالة", "سهم واحد",
+            "موجات", "مطر", "فقاعات", "شبكة"};
+
+    // Auto day/night: when on, the theme follows the clock (light by day, dark by night).
+    public static boolean autoTheme(Context c) { return p(c).getBoolean("auto_theme", false); }
+    public static void setAutoTheme(Context c, boolean on) { p(c).edit().putBoolean("auto_theme", on).apply(); }
     public static int effect(Context c) {
         int i = p(c).getInt("effect", 1);
         return (i < 0 || i >= EFFECTS.length) ? 1 : i;

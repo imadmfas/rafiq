@@ -47,7 +47,11 @@ public class AmbientEffectView extends View {
             case 3: dashes(cv, w, h); break;            // شرطات
             case 4: dots(cv, w, h); break;              // نقاط
             case 5: halo(cv, w, h); break;              // هالة
-            default: arrow(cv, w, h); break;            // سهم واحد
+            case 6: arrow(cv, w, h); break;             // سهم واحد
+            case 7: waves(cv, w, h); break;             // موجات
+            case 8: rain(cv, w, h); break;              // مطر
+            case 9: bubbles(cv, w, h); break;           // فقاعات
+            default: grid(cv, w, h); break;             // شبكة
         }
         postInvalidateOnAnimation();
     }
@@ -130,6 +134,64 @@ public class AmbientEffectView extends View {
         cv.drawLine(cx, y, cx, y + s * 1.6f, p);
     }
 
-    private int withA(int col, int a) { return Color.argb(a, Color.red(col), Color.green(col), Color.blue(col)); }
+    private void waves(Canvas cv, int w, int h) {
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(4));
+        for (int k = 0; k < 4; k++) {
+            float baseY = h * (0.3f + k * 0.18f);
+            int a = 120 - k * 20;
+            p.setColor(withA(accent, Math.max(30, a)));
+            android.graphics.Path path = new android.graphics.Path();
+            for (int x = 0; x <= w; x += 20) {
+                float y = baseY + (float) Math.sin((x / (double) w) * 6.28 * 2 + t * 2 + k) * dp(18);
+                if (x == 0) path.moveTo(x, y); else path.lineTo(x, y);
+            }
+            cv.drawPath(path, p);
+        }
+    }
+
+    private void rain(Canvas cv, int w, int h) {
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2));
+        if (dotX == null || dotX.length == 0) {
+            int n = 70; dotX = new float[n]; dotY = new float[n]; dotS = new float[n];
+            for (int i = 0; i < n; i++) { dotX[i] = rnd.nextFloat(); dotY[i] = rnd.nextFloat(); dotS[i] = 0.5f + rnd.nextFloat(); }
+        }
+        for (int i = 0; i < dotX.length; i++) {
+            float y = (dotY[i] + t * 0.08f * dotS[i]) % 1f;
+            float x = dotX[i] * w;
+            p.setColor(withA(accent, (int) (80 * dotS[i])));
+            cv.drawLine(x, y * h, x + dp(3), y * h + dp(18) * dotS[i], p);
+        }
+    }
+
+    private void bubbles(Canvas cv, int w, int h) {
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2));
+        if (dotX == null || dotX.length == 0) {
+            int n = 40; dotX = new float[n]; dotY = new float[n]; dotS = new float[n];
+            for (int i = 0; i < n; i++) { dotX[i] = rnd.nextFloat(); dotY[i] = rnd.nextFloat(); dotS[i] = 0.4f + rnd.nextFloat(); }
+        }
+        for (int i = 0; i < dotX.length; i++) {
+            float y = (dotY[i] - t * 0.04f * dotS[i]) % 1f; if (y < 0) y += 1f;
+            float wob = (float) Math.sin(t * 2 + i) * dp(8);
+            p.setColor(withA(accent, (int) (90 * dotS[i])));
+            cv.drawCircle(dotX[i] * w + wob, y * h, dp(10) * dotS[i], p);
+        }
+    }
+
+    private void grid(Canvas cv, int w, int h) {
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2));
+        float step = dp(48);
+        for (float x = 0; x < w; x += step) {
+            float pulse = 0.5f + 0.5f * (float) Math.sin(t * 2 + x / step);
+            p.setColor(withA(accent, (int) (pulse * 70)));
+            cv.drawLine(x, 0, x, h, p);
+        }
+        for (float y = 0; y < h; y += step) {
+            float pulse = 0.5f + 0.5f * (float) Math.sin(t * 2 + y / step + 1);
+            p.setColor(withA(accent, (int) (pulse * 70)));
+            cv.drawLine(0, y, w, y, p);
+        }
+    }
+
+    private int withA(int col, int a) { return Color.argb(Math.max(0, Math.min(255, a)), Color.red(col), Color.green(col), Color.blue(col)); }
     private float dp(int v) { return v * getResources().getDisplayMetrics().density; }
 }

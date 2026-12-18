@@ -70,7 +70,7 @@ public class FeaturesHubActivity extends Activity {
             {"التحكّم بالمكيف", "❄️", 0xFF2E4A5A, CarControlSetupActivity.class},
             {"الشاشة المقسّمة", "▣", 0xFF2E4A4A, SplitScreenActivity.class},
             {"أستوديو الواجهة", "✨", 0xFF3A2E5A, InterfaceStudioActivity.class},
-            {"المظهر والأصوات", "🎨", 0xFF2E3A4A, ThemeSettingsActivity.class},
+            {"الإعدادات", "⚙️", 0xFF2E3A4A, SettingsActivity.class},
     };
 
     @Override protected void onResume() { super.onResume(); build(); }
