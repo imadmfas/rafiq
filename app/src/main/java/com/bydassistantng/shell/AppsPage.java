@@ -125,6 +125,7 @@ public class AppsPage implements Page {
         l.add(new Entry("قارئ QR", "🔳", QrScannerActivity.class));
         l.add(new Entry("أدوات السيارة", "🚗", CarToolsActivity.class));
         l.add(new Entry("التحكّم بالمكيف", "❄️", CarControlSetupActivity.class));
+        l.add(new Entry("تدريب الأوامر الصوتية", "🎤", com.bydassistantng.features.VoiceTrainActivity.class));
         l.add(new Entry("أستوديو الواجهة", "🎨", InterfaceStudioActivity.class));
         l.add(new Entry("الواجهة القديمة", "▤", FeaturesHubActivity.class));
         return l;
