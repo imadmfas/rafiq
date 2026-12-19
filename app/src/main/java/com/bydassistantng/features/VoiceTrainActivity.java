@@ -1,0 +1,164 @@
+package com.bydassistantng.features;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * تدريب الأوامر الصوتية — record each AC command once in your own voice; the app
+ * matches future speech against these templates locally (no internet, no Google).
+ */
+public class VoiceTrainActivity extends Activity {
+
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private LinearLayout list;
+    private TextView header;
+    private volatile boolean busy;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 61);
+        render();
+    }
+
+    private void render() {
+        ScrollView sv = new ScrollView(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setBackground(UiTheme.contentBg(this));
+        int pad = UiTheme.dp(this, 14);
+        root.setPadding(pad, pad, pad, pad);
+        sv.addView(root);
+
+        TextView title = new TextView(this);
+        title.setText("تدريب الأوامر الصوتية");
+        title.setTextColor(Color.WHITE); title.setTextSize(23); title.setTypeface(Typeface.DEFAULT_BOLD);
+        root.addView(title);
+
+        TextView hint = new TextView(this);
+        hint.setText("سجّل كل أمر مرّة بصوتك في مكان هادئ. يعمل التعرّف بعدها دون إنترنت. يكفي تدريب الأوامر التي تريد استعمالها.");
+        hint.setTextColor(Color.rgb(180,200,220)); hint.setTextSize(13);
+        hint.setPadding(0, UiTheme.dp(this,4), 0, UiTheme.dp(this,8));
+        root.addView(hint);
+
+        header = new TextView(this);
+        header.setTextColor(Color.rgb(120,220,170)); header.setTextSize(15);
+        header.setText("المدرَّب: " + VoiceMatcher.trainedCount(this) + " من " + VoiceMatcher.COMMANDS.length);
+        root.addView(header);
+
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        list.setPadding(0, UiTheme.dp(this,8), 0, 0);
+        root.addView(list);
+        for (String[] cm : VoiceMatcher.COMMANDS) list.addView(row(cm[0], cm[1]));
+
+        Button test = new Button(this);
+        test.setText("🎤 اختبار المطابقة");
+        test.setTextColor(Color.WHITE); test.setBackgroundColor(Color.rgb(58, 46, 90));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+        tlp.setMargins(0, UiTheme.dp(this,12), 0, 0); test.setLayoutParams(tlp);
+        test.setOnClickListener(v -> runTest());
+        root.addView(test);
+
+        setContentView(sv);
+    }
+
+    private View row(final String label, final String key) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setBackground(UiTheme.tileBg(this, 0xFF2E3A4A));
+        int m = UiTheme.dp(this, 10); r.setPadding(m, m, m, m);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.setMargins(0, 0, 0, UiTheme.dp(this,8)); r.setLayoutParams(rlp);
+
+        boolean trained = VoiceMatcher.isTrained(this, key);
+        TextView t = new TextView(this);
+        t.setText((trained ? "✓ " : "") + label);
+        t.setTextColor(trained ? Color.rgb(120,220,170) : Color.WHITE); t.setTextSize(16);
+        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        Button recBtn = small(trained ? "إعادة" : "تسجيل", 0xFF1E5A46);
+        recBtn.setOnClickListener(v -> recordFor(label, key, t, recBtn));
+        r.addView(recBtn);
+        if (trained) {
+            Button del = small("مسح", 0xFF5A2E2E);
+            del.setOnClickListener(v -> { VoiceMatcher.clear(this, key); render(); });
+            r.addView(del);
+        }
+        return r;
+    }
+
+    private void recordFor(String label, String key, TextView status, Button btn) {
+        if (busy) return;
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 61); return;
+        }
+        busy = true; btn.setEnabled(false);
+        status.setText("استعد…");
+        h.postDelayed(() -> {
+            status.setText("🔴 سجّل الآن: «" + label + "»");
+            new Thread(() -> {
+                short[] pcm = VoiceMatcher.record(1600);
+                float[][] feat = VoiceMatcher.mfcc(pcm);
+                if (feat.length < 4) { h.post(() -> { status.setText("✗ لم أسمع صوتًا — أعد"); busy = false; btn.setEnabled(true); }); return; }
+                VoiceMatcher.save(this, key, feat);
+                h.post(() -> { busy = false; render(); });
+            }).start();
+        }, 500);
+    }
+
+    private void runTest() {
+        if (busy) return;
+        if (VoiceMatcher.trainedCount(this) < 2) { Toast.makeText(this, "درّب أمرين على الأقل أوّلًا", Toast.LENGTH_SHORT).show(); return; }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 61); return;
+        }
+        busy = true;
+        header.setText("🔴 قل أمرًا الآن…");
+        new Thread(() -> {
+            short[] pcm = VoiceMatcher.record(1600);
+            float[][] feat = VoiceMatcher.mfcc(pcm);
+            Object[] r = feat.length < 4 ? null : VoiceMatcher.best(this, feat);
+            h.post(() -> {
+                busy = false;
+                if (r == null) header.setText("لم أسمع صوتًا — أعد");
+                else {
+                    double best = (double) r[2], second = (double) r[3];
+                    boolean ok = second == Double.MAX_VALUE || best < 0.88 * second;
+                    header.setText((ok ? "تطابق: " : "غير مؤكّد (الأقرب): ") + r[1]
+                            + String.format("  [%.2f / %.2f]", best, second));
+                }
+            });
+        }).start();
+    }
+
+    @Override public void onRequestPermissionsResult(int rc, String[] p, int[] res) {
+        if (rc == 61 && (res.length == 0 || res[0] != PackageManager.PERMISSION_GRANTED))
+            Toast.makeText(this, "يلزم إذن الميكروفون للتدريب", Toast.LENGTH_LONG).show();
+    }
+
+    private Button small(String s, int color) {
+        Button b = new Button(this); b.setText(s); b.setTextColor(Color.WHITE); b.setBackgroundColor(color);
+        b.setTextSize(13); b.setAllCaps(false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMargins(UiTheme.dp(this,4), 0, 0, 0); b.setLayoutParams(lp);
+        return b;
+    }
+}

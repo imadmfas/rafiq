@@ -272,6 +272,8 @@
 
         <activity android:name=".features.CarControlSetupActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".features.VoiceTrainActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <!-- Climate control via accessibility (operates the car's own climate UI). User-enabled. -->
         <service

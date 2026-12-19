@@ -195,8 +195,10 @@ public class OverlayService extends Service {
     /** Listen for an Arabic AC command and execute it by tapping the matching control. */
     private void startVoice() {
         if (ClimateAccessibilityService.instance == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
+        // Prefer the offline trained matcher (works without internet/Google).
+        if (VoiceMatcher.trainedCount(this) >= 2) { startVoiceOffline(); return; }
         if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
-            Toast.makeText(this, "التعرّف الصوتي غير متاح على هذا الجهاز — استخدم الأزرار", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "درّب الأوامر الصوتية أولًا من «تدريب الأوامر الصوتية»", Toast.LENGTH_LONG).show();
             return;
         }
         try {
@@ -219,6 +221,24 @@ public class OverlayService extends Service {
             });
             recognizer.startListening(i);
         } catch (Exception e) { Toast.makeText(this, "تعذّر تشغيل التعرّف الصوتي", Toast.LENGTH_SHORT).show(); }
+    }
+
+    /** Offline: record, match against trained templates, and tap the best command. */
+    private void startVoiceOffline() {
+        Toast.makeText(this, "🎤 قل الأمر الآن…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            short[] pcm = VoiceMatcher.record(1600);
+            float[][] feat = VoiceMatcher.mfcc(pcm);
+            final Object[] r = feat.length < 4 ? null : VoiceMatcher.best(this, feat);
+            handler.post(() -> {
+                if (r == null) { Toast.makeText(this, "لم أسمع صوتًا — أعد", Toast.LENGTH_SHORT).show(); return; }
+                double best = (double) r[2], second = (double) r[3];
+                boolean ok = second == Double.MAX_VALUE || best < 0.88 * second;
+                if (!ok) { Toast.makeText(this, "لم أتعرّف على الأمر بوضوح — أعد", Toast.LENGTH_SHORT).show(); return; }
+                Toast.makeText(this, "تنفيذ: " + r[1], Toast.LENGTH_SHORT).show();
+                tapId((String) r[0]);
+            });
+        }).start();
     }
 
     /** Map a spoken Arabic phrase to a climate control and execute it. */
