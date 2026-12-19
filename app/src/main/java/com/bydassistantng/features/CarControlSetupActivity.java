@@ -72,6 +72,9 @@ public class CarControlSetupActivity extends Activity {
         step(root, "٤) التقاط واجهة المكيف", "افتح شاشة المكيف في السيارة ثم اضغط «التقاط» من الأزرار العائمة؛ يُحفظ ملف بالمعرّفات نربط به الأزرار.", false,
                 "إيقاف الأزرار", v -> stopService(new Intent(this, OverlayService.class)));
 
+        step(root, "٥) إرسال ملف الالتقاط", "اعرض آخر ملف التقاط وأرسله (واتساب/بريد) لأربط به أزرار المكيف.", false,
+                "عرض ومشاركة آخر التقاط", v -> shareLatestCapture());
+
         TextView note = new TextView(this);
         note.setText("ملاحظة: على DiLink 3 و5 حيث يمنح النظام الصلاحيات مباشرةً، يعمل التحكّم أيضًا عبر «أدوات السيارة» دون هذا المسار.");
         note.setTextColor(Color.rgb(150,170,190)); note.setTextSize(13);
@@ -110,6 +113,41 @@ public class CarControlSetupActivity extends Activity {
         b.setOnClickListener(l);
         card.addView(b);
         root.addView(card);
+    }
+
+    private void shareLatestCapture() {
+        java.io.File dir = getExternalFilesDir("capture");
+        java.io.File newest = null;
+        if (dir != null && dir.exists()) {
+            java.io.File[] fs = dir.listFiles((d, n) -> n.startsWith("climate_") && n.endsWith(".txt"));
+            if (fs != null) for (java.io.File f : fs) if (newest == null || f.lastModified() > newest.lastModified()) newest = f;
+        }
+        if (newest == null) {
+            Toast.makeText(this, "لا يوجد ملف التقاط بعد — نفّذ الخطوة ٤ أولًا على شاشة المكيف", Toast.LENGTH_LONG).show();
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(newest))) {
+            String line; while ((line = br.readLine()) != null) sb.append(line).append("\n");
+        } catch (Exception e) { Toast.makeText(this, "تعذّرت قراءة الملف", Toast.LENGTH_SHORT).show(); return; }
+        final String text = sb.toString();
+
+        android.widget.ScrollView sc = new android.widget.ScrollView(this);
+        TextView tv = new TextView(this);
+        tv.setText(text); tv.setTextIsSelectable(true); tv.setTextColor(Color.WHITE); tv.setTextSize(12);
+        int m = UiTheme.dp(this, 14); tv.setPadding(m, m, m, m);
+        sc.addView(tv);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("آخر التقاط (" + newest.getName() + ")")
+                .setView(sc)
+                .setPositiveButton("مشاركة", (d, w) -> {
+                    Intent s = new Intent(Intent.ACTION_SEND);
+                    s.setType("text/plain");
+                    s.putExtra(Intent.EXTRA_SUBJECT, "التقاط واجهة المكيف - " + newest.getName());
+                    s.putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(s, "إرسال الالتقاط"));
+                })
+                .setNegativeButton("إغلاق", null).show();
     }
 
     private boolean isAccessibilityOn() {
