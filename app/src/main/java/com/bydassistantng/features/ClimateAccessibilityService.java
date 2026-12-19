@@ -86,6 +86,28 @@ public class ClimateAccessibilityService extends AccessibilityService {
         return null;
     }
 
+    /** Find a node by its resource id (e.g. com.byd.airconditioning:id/ac_key_layout_id) and tap it.
+     *  Clicks it if clickable, otherwise taps the centre of its live on-screen bounds. */
+    public boolean tapByViewId(String viewId) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        java.util.List<AccessibilityNodeInfo> list = root.findAccessibilityNodeInfosByViewId(viewId);
+        if (list == null || list.isEmpty()) return false;
+        AccessibilityNodeInfo n = list.get(0);
+        AccessibilityNodeInfo c = n;
+        while (c != null && !c.isClickable()) c = c.getParent();
+        if (c != null) return c.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        Rect r = new Rect(); n.getBoundsInScreen(r);
+        if (r.width() == 0 && r.height() == 0) return false;
+        return tapAt(r.centerX(), r.centerY());
+    }
+
+    /** Package name of the active window (to know if the climate screen is in front). */
+    public String activePackage() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        return root != null && root.getPackageName() != null ? root.getPackageName().toString() : null;
+    }
+
     /** Tap at absolute screen coordinates via a dispatched gesture. */
     public boolean tapAt(int x, int y) {
         Path p = new Path(); p.moveTo(x, y);

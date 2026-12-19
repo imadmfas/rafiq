@@ -6,7 +6,6 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.os.Build;
@@ -16,18 +15,42 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.GridLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * الأزرار العائمة — a draggable floating panel shown over any screen. Buttons
- * capture the current climate UI and tap mapped controls through the accessibility
- * service. The AC labels are stored in prefs and set after capturing the car's UI.
+ * الأزرار العائمة للتحكّم بالمكيف — a draggable, collapsible panel that floats over
+ * the car's climate screen (com.byd.airconditioning) and operates its real
+ * controls through the accessibility service, using the captured view ids.
  */
 public class OverlayService extends Service {
 
+    private static final String AC_PKG = "com.byd.airconditioning";
+    // label, view-id (from the captured climate UI)
+    private static final String[][] CONTROLS = {
+            {"الطاقة", "ac_key_layout_id"},
+            {"حرارة السائق ▲", "main_arrow_plus_img"},
+            {"حرارة السائق ▼", "main_arrow_minus_img"},
+            {"حرارة الراكب ▲", "deputy_arrow_plus_img"},
+            {"حرارة الراكب ▼", "deputy_arrow_minus_img"},
+            {"المروحة ▲", "wind_max_id"},
+            {"المروحة ▼", "wind_min_id"},
+            {"تبريد أقصى", "max_cooling_id"},
+            {"الكمبرسور", "ac_compressor_id"},
+            {"تدوير الهواء", "cycle_mode_id"},
+            {"هواء خارجي", "ventilation_id"},
+            {"الهواء للوجه", "wind_mode_face_id"},
+            {"الهواء للقدم", "wind_mode_foot_id"},
+            {"ضباب أمامي", "front_defrost_id"},
+            {"ضباب خلفي", "rear_defrost_id"},
+    };
+
     private WindowManager wm;
     private View panel;
+    private View grid;
+    private boolean collapsed;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -41,73 +64,119 @@ public class OverlayService extends Service {
         String ch = "overlay";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            nm.createNotificationChannel(new NotificationChannel(ch, "الأزرار العائمة", NotificationManager.IMPORTANCE_MIN));
+            nm.createNotificationChannel(new NotificationChannel(ch, "التحكّم بالمكيف العائم", NotificationManager.IMPORTANCE_MIN));
         }
         Notification n = new Notification.Builder(this, ch)
-                .setContentTitle("أزرار التحكّم العائمة تعمل")
+                .setContentTitle("أزرار المكيف العائمة تعمل")
                 .setSmallIcon(android.R.drawable.ic_menu_manage).build();
         try { startForeground(51, n); } catch (Exception ignored) { }
     }
 
     private void showPanel() {
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        SharedPreferences prefs = getSharedPreferences("climate", MODE_PRIVATE);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(0xDD16202E);
+        box.setBackgroundColor(0xEE12202E);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int pad = dp(6); box.setPadding(pad, pad, pad, pad);
 
-        box.addView(btn("التقاط واجهة المكيف", 0xFF1E5A46, v -> capture()));
-        box.addView(btn("المكيف ▲", 0xFF2E4A5A, v -> tap(prefs.getString("ac_up", "رفع"))));
-        box.addView(btn("المكيف ▼", 0xFF2E4A5A, v -> tap(prefs.getString("ac_down", "خفض"))));
-        box.addView(btn("✖ إغلاق", 0xFF5A2E2E, v -> stopSelf()));
+        // header: title + collapse + close (drag handle)
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(this);
+        title.setText("❄ المكيف"); title.setTextColor(Color.WHITE); title.setTextSize(15);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        Button collapseBtn = mini("▾");
+        Button closeBtn = mini("✖");
+        header.addView(collapseBtn); header.addView(closeBtn);
+        box.addView(header);
+
+        // controls grid
+        GridLayout g = new GridLayout(this);
+        g.setColumnCount(2);
+        g.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        for (String[] ctl : CONTROLS) g.addView(ctlBtn(ctl[0], ctl[1]));
+        grid = g;
+        box.addView(g);
+
+        // capture row
+        Button cap = ctlBtnColor("التقاط الواجهة", null, 0xFF1E5A46);
+        cap.setOnClickListener(v -> capture());
+        box.addView(cap);
 
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                dp(240), WindowManager.LayoutParams.WRAP_CONTENT,
                 type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = dp(16); lp.y = dp(120);
-        makeDraggable(box, lp);
+        lp.x = dp(16); lp.y = dp(90);
+        makeDraggable(header, box, lp);
+        collapseBtn.setOnClickListener(v -> {
+            collapsed = !collapsed;
+            grid.setVisibility(collapsed ? View.GONE : View.VISIBLE);
+            cap.setVisibility(collapsed ? View.GONE : View.VISIBLE);
+            collapseBtn.setText(collapsed ? "▸" : "▾");
+        });
+        closeBtn.setOnClickListener(v -> stopSelf());
         panel = box;
         try { wm.addView(box, lp); } catch (Exception e) { Toast.makeText(this, "تعذّر عرض الأزرار", Toast.LENGTH_LONG).show(); stopSelf(); }
+    }
+
+    private Button ctlBtn(String label, String viewId) { return ctlBtnColor(label, viewId, 0xFF24405A); }
+
+    private Button ctlBtnColor(String label, final String viewId, int color) {
+        Button b = new Button(this);
+        b.setText(label); b.setTextColor(Color.WHITE); b.setAllCaps(false); b.setTextSize(13);
+        b.setBackgroundColor(color);
+        b.setPadding(dp(4), dp(8), dp(4), dp(8));
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = dp(112); lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+        b.setLayoutParams(lp);
+        if (viewId != null) b.setOnClickListener(v -> tapId(viewId));
+        return b;
+    }
+
+    private void tapId(String shortId) {
+        ClimateAccessibilityService s = ClimateAccessibilityService.instance;
+        if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
+        String pkg = s.activePackage();
+        if (pkg == null || !pkg.contains("airconditioning")) {
+            Toast.makeText(this, "افتح شاشة المكيف في السيارة أولًا", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        boolean ok = s.tapByViewId(AC_PKG + ":id/" + shortId);
+        if (!ok) Toast.makeText(this, "تعذّر الضغط على الزرّ", Toast.LENGTH_SHORT).show();
     }
 
     private void capture() {
         ClimateAccessibilityService s = ClimateAccessibilityService.instance;
         if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
         String path = s.captureTree();
-        Toast.makeText(this, path != null ? "حُفظ الالتقاط: " + path : "افتح شاشة المكيف ثم أعد المحاولة", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, path != null ? "حُفظ الالتقاط" : "افتح شاشة المكيف ثم أعد المحاولة", Toast.LENGTH_LONG).show();
     }
 
-    private void tap(String label) {
-        ClimateAccessibilityService s = ClimateAccessibilityService.instance;
-        if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
-        boolean ok = s.tapByText(label);
-        if (!ok) Toast.makeText(this, "لم يُعثر على زرّ «" + label + "» — التقط الواجهة واضبط التسمية", Toast.LENGTH_LONG).show();
-    }
-
-    private Button btn(String text, int color, View.OnClickListener l) {
+    private Button mini(String s) {
         Button b = new Button(this);
-        b.setText(text); b.setTextColor(Color.WHITE); b.setAllCaps(false);
-        b.setBackgroundColor(color);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, dp(3), 0, dp(3)); b.setLayoutParams(lp);
-        b.setOnClickListener(l);
+        b.setText(s); b.setTextColor(Color.WHITE); b.setBackgroundColor(0x33FFFFFF);
+        b.setPadding(dp(8), dp(2), dp(8), dp(2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMargins(dp(3), 0, dp(3), 0); b.setLayoutParams(lp);
         return b;
     }
 
-    private void makeDraggable(View v, WindowManager.LayoutParams lp) {
-        v.setOnTouchListener(new View.OnTouchListener() {
+    private void makeDraggable(View handle, View root, WindowManager.LayoutParams lp) {
+        handle.setOnTouchListener(new View.OnTouchListener() {
             int ix, iy; float tx, ty;
             public boolean onTouch(View view, MotionEvent e) {
                 switch (e.getAction()) {
-                    case MotionEvent.ACTION_DOWN: ix = lp.x; iy = lp.y; tx = e.getRawX(); ty = e.getRawY(); return false;
+                    case MotionEvent.ACTION_DOWN: ix = lp.x; iy = lp.y; tx = e.getRawX(); ty = e.getRawY(); return true;
                     case MotionEvent.ACTION_MOVE:
                         lp.x = ix + (int) (e.getRawX() - tx); lp.y = iy + (int) (e.getRawY() - ty);
-                        try { wm.updateViewLayout(v, lp); } catch (Exception ignored) { } return false;
+                        try { wm.updateViewLayout(root, lp); } catch (Exception ignored) { } return true;
                 }
                 return false;
             }
