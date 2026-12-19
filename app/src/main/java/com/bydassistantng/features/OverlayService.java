@@ -140,16 +140,49 @@ public class OverlayService extends Service {
         return b;
     }
 
-    private void tapId(String shortId) {
-        ClimateAccessibilityService s = ClimateAccessibilityService.instance;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private void tapId(final String shortId) {
+        final ClimateAccessibilityService s = ClimateAccessibilityService.instance;
         if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
         String pkg = s.activePackage();
-        if (pkg == null || !pkg.contains("airconditioning")) {
-            Toast.makeText(this, "افتح شاشة المكيف في السيارة أولًا", Toast.LENGTH_SHORT).show();
+        if (pkg != null && pkg.contains("airconditioning")) {
+            doTap(s, shortId);
             return;
         }
+        // climate screen not in front: try to open it, then tap
+        if (openClimate()) {
+            handler.postDelayed(() -> doTap(s, shortId), 850);
+        } else {
+            Toast.makeText(this, "افتح شاشة المكيف في السيارة أولًا", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void doTap(ClimateAccessibilityService s, String shortId) {
         boolean ok = s.tapByViewId(AC_PKG + ":id/" + shortId);
-        if (!ok) Toast.makeText(this, "تعذّر الضغط على الزرّ", Toast.LENGTH_SHORT).show();
+        if (!ok) Toast.makeText(this, "تعذّر الضغط على الزرّ — تأكّد أن شاشة المكيف ظاهرة", Toast.LENGTH_SHORT).show();
+    }
+
+    /** Best-effort launch of the car's climate app so its UI comes to the front. */
+    private boolean openClimate() {
+        try {
+            Intent i = getPackageManager().getLaunchIntentForPackage(AC_PKG);
+            if (i == null) {
+                i = new Intent(Intent.ACTION_MAIN);
+                i.setPackage(AC_PKG);
+                i.addCategory(Intent.CATEGORY_LAUNCHER);
+                java.util.List<android.content.pm.ResolveInfo> r = getPackageManager().queryIntentActivities(i, 0);
+                if (r != null && !r.isEmpty()) {
+                    android.content.pm.ActivityInfo a = r.get(0).activityInfo;
+                    i = new Intent(Intent.ACTION_MAIN);
+                    i.setClassName(a.packageName, a.name);
+                } else i = null;
+            }
+            if (i == null) return false;
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return true;
+        } catch (Exception e) { return false; }
     }
 
     private void capture() {
