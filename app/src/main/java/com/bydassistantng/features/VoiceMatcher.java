@@ -46,14 +46,45 @@ public final class VoiceMatcher {
     }
 
     // ---------- recording ----------
-    /** Record `ms` milliseconds of mono 16k PCM (blocking; call off the UI thread). */
+    /** Peak amplitude (0..32767) of the most recent record() call — for diagnostics. */
+    public static volatile int lastPeak = 0;
+    /** Audio source actually used in the most recent record() call. */
+    public static volatile String lastSource = "-";
+
+    /** Record `ms` milliseconds of mono 16k PCM (blocking; call off the UI thread).
+     *  Some Chinese head units return silence on VOICE_RECOGNITION, so we probe
+     *  several sources and keep the first that actually captures sound. */
     public static short[] record(int ms) {
-        int min = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-        AudioRecord rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SR,
-                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, SR));
         int total = SR * ms / 1000;
+        int[] sources = {
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                MediaRecorder.AudioSource.MIC,
+                MediaRecorder.AudioSource.DEFAULT,
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+        };
+        String[] names = {"VOICE_RECOGNITION", "MIC", "DEFAULT", "VOICE_COMM"};
+        short[] bestBuf = new short[total];
+        int bestPeak = -1; String bestName = "-";
+        for (int si = 0; si < sources.length; si++) {
+            short[] buf = capture(sources[si], total);
+            int peak = 0;
+            for (short v : buf) { int a = Math.abs(v); if (a > peak) peak = a; }
+            if (peak > bestPeak) { bestPeak = peak; bestBuf = buf; bestName = names[si]; }
+            if (peak >= 1200) break; // clear speech captured — good enough
+        }
+        lastPeak = Math.max(0, bestPeak);
+        lastSource = bestName;
+        return trim(bestBuf);
+    }
+
+    private static short[] capture(int source, int total) {
         short[] buf = new short[total];
+        AudioRecord rec = null;
         try {
+            int min = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            rec = new AudioRecord(source, SR, AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT, Math.max(min, SR));
+            if (rec.getState() != AudioRecord.STATE_INITIALIZED) return buf;
             rec.startRecording();
             int off = 0;
             while (off < total) {
@@ -61,11 +92,11 @@ public final class VoiceMatcher {
                 if (n <= 0) break;
                 off += n;
             }
+        } catch (Exception ignored) {
         } finally {
-            try { rec.stop(); } catch (Exception ignored) { }
-            rec.release();
+            if (rec != null) { try { rec.stop(); } catch (Exception ignored) {} rec.release(); }
         }
-        return trim(buf);
+        return buf;
     }
 
     /** Keep the spoken (high-energy) region. */

@@ -116,8 +116,12 @@ public class VoiceTrainActivity extends Activity {
             status.setText("🔴 سجّل الآن: «" + label + "»");
             new Thread(() -> {
                 short[] pcm = VoiceMatcher.record(1600);
+                int peak = VoiceMatcher.lastPeak;
                 float[][] feat = VoiceMatcher.mfcc(pcm);
-                if (feat.length < 4) { h.post(() -> { status.setText("✗ لم أسمع صوتًا — أعد"); busy = false; btn.setEnabled(true); }); return; }
+                if (peak < 400 || feat.length < 4) {
+                    h.post(() -> { status.setText("✗ لم يُلتقط صوت (مستوى " + peak + ") — أعد بصوت أعلى");
+                        busy = false; btn.setEnabled(true); }); return;
+                }
                 VoiceMatcher.save(this, key, feat);
                 h.post(() -> { busy = false; render(); });
             }).start();
@@ -134,16 +138,18 @@ public class VoiceTrainActivity extends Activity {
         header.setText("🔴 قل أمرًا الآن…");
         new Thread(() -> {
             short[] pcm = VoiceMatcher.record(1600);
+            int peak = VoiceMatcher.lastPeak; String src = VoiceMatcher.lastSource;
             float[][] feat = VoiceMatcher.mfcc(pcm);
             Object[] r = feat.length < 4 ? null : VoiceMatcher.best(this, feat);
             h.post(() -> {
                 busy = false;
-                if (r == null) header.setText("لم أسمع صوتًا — أعد");
+                if (peak < 400) header.setText("لا صوت (مستوى " + peak + " / " + src + ") — المايك لم يلتقط");
+                else if (r == null) header.setText("لا أوامر مدرَّبة");
                 else {
                     double best = (double) r[2], second = (double) r[3];
-                    boolean ok = second == Double.MAX_VALUE || best < 0.88 * second;
-                    header.setText((ok ? "تطابق: " : "غير مؤكّد (الأقرب): ") + r[1]
-                            + String.format("  [%.2f / %.2f]", best, second));
+                    boolean ok = second == Double.MAX_VALUE || best < 0.93 * second;
+                    header.setText((ok ? "تطابق: " : "الأقرب: ") + r[1]
+                            + String.format("  [%.1f / %.1f] صوت %d/%s", best, second, peak, src));
                 }
             });
         }).start();

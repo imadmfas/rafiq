@@ -228,13 +228,24 @@ public class OverlayService extends Service {
         Toast.makeText(this, "🎤 قل الأمر الآن…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             short[] pcm = VoiceMatcher.record(1600);
+            final int peak = VoiceMatcher.lastPeak;
+            final String src = VoiceMatcher.lastSource;
             float[][] feat = VoiceMatcher.mfcc(pcm);
             final Object[] r = feat.length < 4 ? null : VoiceMatcher.best(this, feat);
             handler.post(() -> {
-                if (r == null) { Toast.makeText(this, "لم أسمع صوتًا — أعد", Toast.LENGTH_SHORT).show(); return; }
+                if (peak < 400) {
+                    Toast.makeText(this, "المايكروفون لم يلتقط صوتًا (مستوى " + peak + "/" + src
+                            + ") — تحدّث بصوت أعلى أو قرّب المايك", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (r == null) { Toast.makeText(this, "لا توجد أوامر مدرَّبة — درّبها أولًا", Toast.LENGTH_SHORT).show(); return; }
                 double best = (double) r[2], second = (double) r[3];
-                boolean ok = second == Double.MAX_VALUE || best < 0.88 * second;
-                if (!ok) { Toast.makeText(this, "لم أتعرّف على الأمر بوضوح — أعد", Toast.LENGTH_SHORT).show(); return; }
+                boolean ok = second == Double.MAX_VALUE || best < 0.93 * second;
+                if (!ok) {
+                    Toast.makeText(this, "غير واضح: " + r[1] + " (" + Math.round(best) + " / "
+                            + Math.round(second) + ") صوت " + peak + " — أعد", Toast.LENGTH_LONG).show();
+                    return;
+                }
                 Toast.makeText(this, "تنفيذ: " + r[1], Toast.LENGTH_SHORT).show();
                 tapId((String) r[0]);
             });
