@@ -126,8 +126,9 @@ public class CarControlSetupActivity extends Activity {
             Toast.makeText(this, "لا يوجد ملف التقاط بعد — نفّذ الخطوة ٤ أولًا على شاشة المكيف", Toast.LENGTH_LONG).show();
             return;
         }
+        final java.io.File captureFile = newest;
         StringBuilder sb = new StringBuilder();
-        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(newest))) {
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(captureFile))) {
             String line; while ((line = br.readLine()) != null) sb.append(line).append("\n");
         } catch (Exception e) { Toast.makeText(this, "تعذّرت قراءة الملف", Toast.LENGTH_SHORT).show(); return; }
         final String text = sb.toString();
@@ -138,12 +139,12 @@ public class CarControlSetupActivity extends Activity {
         int m = UiTheme.dp(this, 14); tv.setPadding(m, m, m, m);
         sc.addView(tv);
         new android.app.AlertDialog.Builder(this)
-                .setTitle("آخر التقاط (" + newest.getName() + ")")
+                .setTitle("آخر التقاط (" + captureFile.getName() + ")")
                 .setView(sc)
                 .setPositiveButton("مشاركة", (d, w) -> {
                     Intent s = new Intent(Intent.ACTION_SEND);
                     s.setType("text/plain");
-                    s.putExtra(Intent.EXTRA_SUBJECT, "التقاط واجهة المكيف - " + newest.getName());
+                    s.putExtra(Intent.EXTRA_SUBJECT, "التقاط واجهة المكيف - " + captureFile.getName());
                     s.putExtra(Intent.EXTRA_TEXT, text);
                     startActivity(Intent.createChooser(s, "إرسال الالتقاط"));
                 })
