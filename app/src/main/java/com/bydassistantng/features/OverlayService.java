@@ -102,6 +102,11 @@ public class OverlayService extends Service {
         grid = g;
         box.addView(g);
 
+        // voice command button
+        Button voice = ctlBtnColor("🎤 أمر صوتي", null, 0xFF3A2E5A);
+        voice.setOnClickListener(v -> startVoice());
+        box.addView(voice);
+
         // capture row
         Button cap = ctlBtnColor("التقاط الواجهة", null, 0xFF1E5A46);
         cap.setOnClickListener(v -> capture());
@@ -185,6 +190,64 @@ public class OverlayService extends Service {
         } catch (Exception e) { return false; }
     }
 
+    private android.speech.SpeechRecognizer recognizer;
+
+    /** Listen for an Arabic AC command and execute it by tapping the matching control. */
+    private void startVoice() {
+        if (ClimateAccessibilityService.instance == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+            Toast.makeText(this, "التعرّف الصوتي غير متاح على هذا الجهاز — استخدم الأزرار", Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            if (recognizer == null) recognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+            android.content.Intent i = new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            recognizer.setRecognitionListener(new android.speech.RecognitionListener() {
+                public void onReadyForSpeech(android.os.Bundle b) { Toast.makeText(OverlayService.this, "تكلّم الآن…", Toast.LENGTH_SHORT).show(); }
+                public void onResults(android.os.Bundle b) {
+                    java.util.ArrayList<String> r = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (r != null && !r.isEmpty()) handleCommand(r.get(0));
+                    else Toast.makeText(OverlayService.this, "لم أفهم الأمر", Toast.LENGTH_SHORT).show();
+                }
+                public void onError(int e) { Toast.makeText(OverlayService.this, "تعذّر الاستماع (" + e + ")", Toast.LENGTH_SHORT).show(); }
+                public void onBeginningOfSpeech() { } public void onEndOfSpeech() { }
+                public void onRmsChanged(float v) { } public void onBufferReceived(byte[] x) { }
+                public void onPartialResults(android.os.Bundle b) { } public void onEvent(int i, android.os.Bundle b) { }
+            });
+            recognizer.startListening(i);
+        } catch (Exception e) { Toast.makeText(this, "تعذّر تشغيل التعرّف الصوتي", Toast.LENGTH_SHORT).show(); }
+    }
+
+    /** Map a spoken Arabic phrase to a climate control and execute it. */
+    private void handleCommand(String text) {
+        String t = text.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا");
+        String id = null; String label = text;
+        boolean up = t.contains("ارفع") || t.contains("زد") || t.contains("زيد") || t.contains("اعلى") || t.contains("كثر");
+        boolean down = t.contains("خفض") || t.contains("نزل") || t.contains("قلل") || t.contains("اقل") || t.contains("انقص");
+        if (t.contains("مروحه") || t.contains("مروحة") || t.contains("هوا") && (t.contains("قوه") || t.contains("سرعه"))) {
+            id = up ? "wind_max_id" : down ? "wind_min_id" : "wind_max_id";
+        } else if (t.contains("حراره") || t.contains("حرارة") || t.contains("درجه") || t.contains("درجة") || t.contains("برد") && !t.contains("اقصى")) {
+            if (t.contains("راكب")) id = up ? "deputy_arrow_plus_img" : "deputy_arrow_minus_img";
+            else id = up ? "main_arrow_plus_img" : down ? "main_arrow_minus_img" : "main_arrow_plus_img";
+        } else if ((t.contains("تبريد") && (t.contains("اقصى") || t.contains("اقصا") || t.contains("ماكس"))) || t.contains("ماكس")) {
+            id = "max_cooling_id";
+        } else if (t.contains("ضباب") || t.contains("تذويب") || t.contains("دفروست")) {
+            id = t.contains("خلف") ? "rear_defrost_id" : "front_defrost_id";
+        } else if (t.contains("تدوير") || t.contains("داخلي")) { id = "cycle_mode_id"; }
+        else if (t.contains("خارجي") || t.contains("هوا نقي") || t.contains("تهويه")) { id = "ventilation_id"; }
+        else if (t.contains("وجه")) { id = "wind_mode_face_id"; }
+        else if (t.contains("قدم") || t.contains("رجل") || t.contains("ارجل")) { id = "wind_mode_foot_id"; }
+        else if (t.contains("كمبرسور") || t.contains("ضاغط")) { id = "ac_compressor_id"; }
+        else if (t.contains("مكيف") || t.contains("تكييف")) { id = "ac_key_layout_id"; }
+
+        if (id == null) { Toast.makeText(this, "لم أتعرّف على أمر مكيف في: " + label, Toast.LENGTH_LONG).show(); return; }
+        Toast.makeText(this, "تنفيذ: " + label, Toast.LENGTH_SHORT).show();
+        tapId(id);
+    }
+
     private void capture() {
         ClimateAccessibilityService s = ClimateAccessibilityService.instance;
         if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
@@ -219,6 +282,7 @@ public class OverlayService extends Service {
     @Override public void onDestroy() {
         super.onDestroy();
         if (panel != null && wm != null) { try { wm.removeView(panel); } catch (Exception ignored) { } panel = null; }
+        if (recognizer != null) { try { recognizer.destroy(); } catch (Exception ignored) { } recognizer = null; }
     }
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
