@@ -123,11 +123,11 @@ public class VoiceTrainActivity extends Activity {
         h.postDelayed(() -> {
             status.setText("🔴 سجّل الآن: «" + label + "»");
             new Thread(() -> {
-                short[] pcm = VoiceMatcher.record(1600);
+                short[] pcm = VoiceMatcher.record(this,1600);
                 int peak = VoiceMatcher.lastPeak;
                 float[][] feat = VoiceMatcher.mfcc(pcm);
                 if (peak < 400 || feat.length < 4) {
-                    h.post(() -> { status.setText("✗ لم يُلتقط صوت (مستوى " + peak + ") — أعد بصوت أعلى");
+                    h.post(() -> { status.setText("✗ لم يُلتقط صوت (مستوى " + peak + " / " + VoiceMatcher.lastConfig + ") — أعد بصوت أعلى");
                         busy = false; btn.setEnabled(true); }); return;
                 }
                 VoiceMatcher.save(this, key, feat);
@@ -145,7 +145,7 @@ public class VoiceTrainActivity extends Activity {
         busy = true;
         header.setText("🔴 قل أمرًا الآن…");
         new Thread(() -> {
-            short[] pcm = VoiceMatcher.record(1600);
+            short[] pcm = VoiceMatcher.record(this,1600);
             int peak = VoiceMatcher.lastPeak; String src = VoiceMatcher.lastSource;
             float[][] feat = VoiceMatcher.mfcc(pcm);
             Object[] r = feat.length < 4 ? null : VoiceMatcher.best(this, feat);
@@ -175,17 +175,17 @@ public class VoiceTrainActivity extends Activity {
             boolean ready = WhisperStt.ensureLoaded(this);
             if (!ready) { h.post(() -> { busy = false; header.setText("تعذّر تحميل نموذج Whisper"); }); return; }
             h.post(() -> header.setText("🔴 قل أمرًا الآن…"));
-            short[] pcm = VoiceMatcher.record(3000);
+            short[] pcm = VoiceMatcher.record(this,3000);
             int peak = VoiceMatcher.lastPeak; String src = VoiceMatcher.lastSource;
             String text = WhisperStt.transcribe(pcm, "ar");
             Object[] m = WhisperStt.matchCommand(text);
             h.post(() -> {
                 busy = false;
-                if (peak < 400) { header.setText("لا صوت (مستوى " + peak + "/" + src + ")"); return; }
+                if (peak < 400) { header.setText("لا صوت (مستوى " + peak + " / " + VoiceMatcher.lastConfig + ")"); return; }
                 String line = "سمعت: «" + (text.isEmpty() ? "—" : text) + "»";
                 if (m != null) line += "\nالأمر: " + m[1] + String.format("  (%.2f)", (double) m[2]);
                 else line += "\n(لا أمر مطابق)";
-                line += "  صوت " + peak;
+                line += "  صوت " + peak + " / " + VoiceMatcher.lastConfig;
                 header.setText(line);
             });
         }).start();

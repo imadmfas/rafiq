@@ -1,9 +1,14 @@
 package com.bydassistantng.features;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
 import android.media.AudioFormat;
+import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.os.Build;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -51,52 +56,148 @@ public final class VoiceMatcher {
     /** Audio source actually used in the most recent record() call. */
     public static volatile String lastSource = "-";
 
-    /** Record `ms` milliseconds of mono 16k PCM (blocking; call off the UI thread).
-     *  Some Chinese head units return silence on VOICE_RECOGNITION, so we probe
-     *  several sources and keep the first that actually captures sound. */
-    public static short[] record(int ms) {
-        int total = SR * ms / 1000;
-        int[] sources = {
-                MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                MediaRecorder.AudioSource.MIC,
-                MediaRecorder.AudioSource.DEFAULT,
-                MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-        };
-        String[] names = {"VOICE_RECOGNITION", "MIC", "DEFAULT", "VOICE_COMM"};
-        short[] bestBuf = new short[total];
-        int bestPeak = -1; String bestName = "-";
-        for (int si = 0; si < sources.length; si++) {
-            short[] buf = capture(sources[si], total);
-            int peak = 0;
-            for (short v : buf) { int a = Math.abs(v); if (a > peak) peak = a; }
-            if (peak > bestPeak) { bestPeak = peak; bestBuf = buf; bestName = names[si]; }
-            if (peak >= 1200) break; // clear speech captured — good enough
+    /** The capture config that actually produced sound (for diagnostics / reuse). */
+    public static volatile String lastConfig = "-";
+    private static int okSource = -1, okRate = 0, okCh = 0; // cached winning combo
+    private static Context appCtx;
+
+    /** Legacy entry (no audio-focus). Prefer {@link #record(Context,int)}. */
+    public static short[] record(int ms) { return record(appCtx, ms); }
+
+    /**
+     * Record `ms` ms and return it as 16 kHz mono PCM.
+     *
+     * Car head units (BYD DiLink) hand the microphone to the system voice service and expose it
+     * only at a specific sample-rate/channel, and apps get silence unless they hold audio focus.
+     * So we grab transient audio focus, then probe source×rate×channel combinations, keep the one
+     * that actually carries sound, cache it, and resample/downmix the result to 16 kHz mono.
+     */
+    public static short[] record(Context c, int ms) {
+        if (c != null) appCtx = c.getApplicationContext();
+        Object focus = requestFocus();
+        try {
+            // 1) reuse a previously-working combo
+            if (okRate > 0) {
+                short[] pcm = captureCfg(okSource, okRate, okCh, ms);
+                if (peakOf(pcm) >= 200) { setDiag(okSource, okRate, okCh, peakOf(pcm)); return trim(pcm); }
+            }
+            // 2) probe combos (ordered by likelihood on car HALs)
+            int[] sources = { MediaRecorder.AudioSource.MIC,
+                              MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                              MediaRecorder.AudioSource.DEFAULT,
+                              MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+                              MediaRecorder.AudioSource.UNPROCESSED /* API24+; ignored if unsupported */ };
+            int[] rates = { 48000, 16000, 44100 };
+            int[] chans = { AudioFormat.CHANNEL_IN_MONO, AudioFormat.CHANNEL_IN_STEREO };
+            short[] best = new short[SR * ms / 1000]; int bestPeak = -1;
+            int bS = MediaRecorder.AudioSource.MIC, bR = 0, bC = 0;
+            for (int ch : chans) for (int rate : rates) for (int src : sources) {
+                short[] probe = captureCfg(src, rate, ch, 350);
+                int pk = peakOf(probe);
+                if (pk > bestPeak) { bestPeak = pk; bS = src; bR = rate; bC = ch; }
+                if (pk >= 700) { okSource = src; okRate = rate; okCh = ch;
+                    short[] full = captureCfg(src, rate, ch, ms);
+                    setDiag(src, rate, ch, peakOf(full)); return trim(full); }
+            }
+            // nothing crossed the bar — use the loudest combo we saw
+            if (bR > 0) { okSource = bS; okRate = bR; okCh = bC;
+                short[] full = captureCfg(bS, bR, bC, ms);
+                setDiag(bS, bR, bC, peakOf(full)); return trim(full); }
+            setDiag(bS, 0, 0, 0);
+            return best;
+        } finally {
+            abandonFocus(focus);
         }
-        lastPeak = Math.max(0, bestPeak);
-        lastSource = bestName;
-        return trim(bestBuf);
     }
 
-    private static short[] capture(int source, int total) {
-        short[] buf = new short[total];
+    private static void setDiag(int src, int rate, int ch, int peak) {
+        lastPeak = Math.max(0, peak);
+        lastSource = srcName(src);
+        lastConfig = srcName(src) + "@" + (rate / 1000) + "k/" + (ch == AudioFormat.CHANNEL_IN_STEREO ? "st" : "mo");
+    }
+
+    private static int peakOf(short[] b) { int p = 0; for (short v : b) { int a = Math.abs(v); if (a > p) p = a; } return p; }
+
+    private static String srcName(int s) {
+        if (s == MediaRecorder.AudioSource.VOICE_RECOGNITION) return "VR";
+        if (s == MediaRecorder.AudioSource.MIC) return "MIC";
+        if (s == MediaRecorder.AudioSource.DEFAULT) return "DEF";
+        if (s == MediaRecorder.AudioSource.VOICE_COMMUNICATION) return "VC";
+        if (s == MediaRecorder.AudioSource.UNPROCESSED) return "UNP";
+        return "?";
+    }
+
+    /** Capture at (source,rate,channel) then downmix+resample to 16 kHz mono. */
+    private static short[] captureCfg(int source, int rate, int channel, int ms) {
+        boolean stereo = channel == AudioFormat.CHANNEL_IN_STEREO;
+        int chCount = stereo ? 2 : 1;
+        int rawTotal = rate * ms / 1000 * chCount;
+        short[] raw = new short[rawTotal];
         AudioRecord rec = null;
+        int got = 0;
         try {
-            int min = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            rec = new AudioRecord(source, SR, AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT, Math.max(min, SR));
-            if (rec.getState() != AudioRecord.STATE_INITIALIZED) return buf;
+            int min = AudioRecord.getMinBufferSize(rate, channel, AudioFormat.ENCODING_PCM_16BIT);
+            if (min <= 0) return new short[SR * ms / 1000];
+            rec = new AudioRecord(source, rate, channel, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, rate));
+            if (rec.getState() != AudioRecord.STATE_INITIALIZED) return new short[SR * ms / 1000];
             rec.startRecording();
-            int off = 0;
-            while (off < total) {
-                int n = rec.read(buf, off, Math.min(2048, total - off));
+            while (got < rawTotal) {
+                int n = rec.read(raw, got, Math.min(4096, rawTotal - got));
                 if (n <= 0) break;
-                off += n;
+                got += n;
             }
-        } catch (Exception ignored) {
+        } catch (Throwable t) {
+            return new short[SR * ms / 1000];
         } finally {
             if (rec != null) { try { rec.stop(); } catch (Exception ignored) {} rec.release(); }
         }
-        return buf;
+        // downmix to mono
+        int monoN = got / chCount;
+        short[] mono = new short[monoN];
+        if (stereo) for (int i = 0; i < monoN; i++) mono[i] = (short) ((raw[2*i] + raw[2*i+1]) / 2);
+        else System.arraycopy(raw, 0, mono, 0, monoN);
+        // resample to 16 kHz
+        if (rate == SR) return mono;
+        int outN = (int) ((long) monoN * SR / rate);
+        short[] out = new short[outN];
+        for (int i = 0; i < outN; i++) {
+            double srcPos = (double) i * rate / SR;
+            int i0 = (int) srcPos; int i1 = Math.min(i0 + 1, monoN - 1);
+            double f = srcPos - i0;
+            out[i] = (short) (mono[i0] * (1 - f) + mono[i1] * f);
+        }
+        return out;
+    }
+
+    // ---- transient audio focus: the car releases the mic from its own voice service to us ----
+    private static Object requestFocus() {
+        try {
+            if (appCtx == null) return null;
+            AudioManager am = (AudioManager) appCtx.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return null;
+            if (Build.VERSION.SDK_INT >= 26) {
+                AudioFocusRequest r = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSITIVE_EXCLUSIVE)
+                        .setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                        .build();
+                am.requestAudioFocus(r);
+                return r;
+            } else {
+                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE);
+                return Boolean.TRUE;
+            }
+        } catch (Throwable t) { return null; }
+    }
+
+    private static void abandonFocus(Object f) {
+        try {
+            if (appCtx == null || f == null) return;
+            AudioManager am = (AudioManager) appCtx.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            if (Build.VERSION.SDK_INT >= 26 && f instanceof AudioFocusRequest) am.abandonAudioFocusRequest((AudioFocusRequest) f);
+            else am.abandonAudioFocus(null);
+        } catch (Throwable ignored) {}
     }
 
     /** Keep the spoken (high-energy) region. */

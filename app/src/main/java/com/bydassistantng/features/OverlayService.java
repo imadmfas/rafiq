@@ -227,14 +227,14 @@ public class OverlayService extends Service {
     private void startVoiceOffline() {
         Toast.makeText(this, "🎤 قل الأمر الآن…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
-            short[] pcm = VoiceMatcher.record(1600);
+            short[] pcm = VoiceMatcher.record(this,1600);
             final int peak = VoiceMatcher.lastPeak;
             final String src = VoiceMatcher.lastSource;
             float[][] feat = VoiceMatcher.mfcc(pcm);
             final Object[] r = feat.length < 4 ? null : VoiceMatcher.best(this, feat);
             handler.post(() -> {
                 if (peak < 400) {
-                    Toast.makeText(this, "المايكروفون لم يلتقط صوتًا (مستوى " + peak + "/" + src
+                    Toast.makeText(this, "المايكروفون لم يلتقط صوتًا (مستوى " + peak + " / " + VoiceMatcher.lastConfig
                             + ") — تحدّث بصوت أعلى أو قرّب المايك", Toast.LENGTH_LONG).show();
                     return;
                 }
