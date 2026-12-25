@@ -29,6 +29,17 @@ public final class WhisperStt {
     private static native long nativeInit(String modelPath);
     private static native String nativeTranscribe(long ctx, float[] pcm, String lang);
     private static native void nativeFree(long ctx);
+    private static native void nativeInstallCrashHandler(String path);
+
+    /** Path where a native crash (signal) is recorded, for diagnostics. */
+    public static java.io.File crashFile(Context c) { return new File(c.getFilesDir(), "whisper_crash.txt"); }
+
+    private static boolean crashInstalled;
+    public static synchronized void installCrash(Context c) {
+        if (!libOk || crashInstalled) return;
+        try { nativeInstallCrashHandler(crashFile(c).getAbsolutePath()); crashInstalled = true; }
+        catch (Throwable ignored) {}
+    }
 
     private static long ctx = 0;
 

@@ -60,6 +60,23 @@ public class VoiceTrainActivity extends Activity {
         header.setText("المدرَّب: " + VoiceMatcher.trainedCount(this) + " من " + VoiceMatcher.COMMANDS.length);
         root.addView(header);
 
+        // If the previous attempt crashed, show exactly where and why (survives the app restart).
+        try {
+            java.io.File st = new java.io.File(getFilesDir(), "whisper_stage.txt");
+            java.io.File cr = WhisperStt.crashFile(this);
+            if (st.exists()) {
+                String stage = readSmall(st);
+                String sig = cr.exists() ? readSmall(cr) : "";
+                if (!stage.isEmpty() && !stage.equals("done")) {
+                    TextView warn = new TextView(this);
+                    warn.setTextColor(Color.rgb(255,170,90)); warn.setTextSize(14);
+                    warn.setText("⚠️ آخر محاولة توقّفت عند: " + stage + (sig.isEmpty() ? "" : "\nالسبب: " + sig));
+                    root.addView(warn);
+                }
+                st.delete(); if (cr.exists()) cr.delete();
+            }
+        } catch (Throwable ignored) {}
+
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -170,23 +187,28 @@ public class VoiceTrainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 61); return;
         }
         busy = true;
+        WhisperStt.installCrash(this);
         header.setText("① جارٍ تحميل النموذج (مرّة واحدة قد تطول)…");
         new Thread(() -> {
             long t0 = System.currentTimeMillis();
+            stage("1-تحميل النموذج");
             boolean ready = WhisperStt.ensureLoaded(this);
-            if (!ready) { h.post(() -> { busy = false; header.setText("تعذّر تحميل نموذج Whisper"); }); return; }
+            if (!ready) { stage("done"); h.post(() -> { busy = false; header.setText("تعذّر تحميل نموذج Whisper"); }); return; }
             long tLoad = System.currentTimeMillis() - t0;
             h.post(() -> header.setText("② 🔴 قل أمرًا الآن… (تحميل " + tLoad + "ms)"));
             long t1 = System.currentTimeMillis();
+            stage("2-التقاط الصوت");
             short[] pcm = VoiceMatcher.record(this,3000);
             long tRec = System.currentTimeMillis() - t1;
             final int peak = VoiceMatcher.lastPeak; final String cfg = VoiceMatcher.lastConfig;
-            if (peak < 400) { h.post(() -> { busy = false;
+            if (peak < 400) { stage("done"); h.post(() -> { busy = false;
                 header.setText("لا صوت (مستوى " + peak + " / " + cfg + ") — التقاط " + tRec + "ms"); }); return; }
             h.post(() -> header.setText("③ جارٍ التحليل… (التقاط " + tRec + "ms، صوت " + peak + ")"));
             long t2 = System.currentTimeMillis();
+            stage("3-تحليل Whisper");
             String text = WhisperStt.transcribe(pcm, "ar");
             long tStt = System.currentTimeMillis() - t2;
+            stage("done");
             Object[] m = WhisperStt.matchCommand(text);
             h.post(() -> {
                 busy = false;
@@ -197,6 +219,19 @@ public class VoiceTrainActivity extends Activity {
                 header.setText(line);
             });
         }).start();
+    }
+
+    private static String readSmall(java.io.File f) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            byte[] b = new byte[(int) Math.min(f.length(), 256)];
+            int n = in.read(b); return n <= 0 ? "" : new String(b, 0, n, "UTF-8").trim();
+        } catch (Throwable t) { return ""; }
+    }
+
+    private void stage(String s) {
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(getFilesDir(), "whisper_stage.txt"))) {
+            o.write(s.getBytes("UTF-8")); o.flush(); o.getFD().sync();
+        } catch (Throwable ignored) {}
     }
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] res) {

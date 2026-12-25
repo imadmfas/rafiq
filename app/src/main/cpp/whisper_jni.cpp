@@ -8,11 +8,46 @@
 #include <android/log.h>
 #include <string>
 #include <vector>
+#include <csignal>
+#include <cstring>
+#include <ctime>
+#include <fcntl.h>
+#include <unistd.h>
 #include "whisper.h"
 
 #define LOG_TAG "WhisperJNI"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO,  LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+
+// ---- crash capture: writes the signal name to a file so we can see WHY the app died ----
+static char g_crashPath[512] = {0};
+
+static void crashHandler(int sig) {
+    const char *name = sig == SIGILL ? "SIGILL(instruction-not-supported)"
+                     : sig == SIGSEGV ? "SIGSEGV(memory)"
+                     : sig == SIGABRT ? "SIGABRT(abort/oom)"
+                     : sig == SIGBUS  ? "SIGBUS(bus)"
+                     : sig == SIGFPE  ? "SIGFPE(math)" : "SIG?";
+    if (g_crashPath[0]) {
+        int fd = open(g_crashPath, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        if (fd >= 0) { write(fd, name, strlen(name)); close(fd); }
+    }
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_bydassistantng_features_WhisperStt_nativeInstallCrashHandler(JNIEnv *env, jclass, jstring jpath) {
+    const char *p = env->GetStringUTFChars(jpath, nullptr);
+    strncpy(g_crashPath, p, sizeof(g_crashPath) - 1);
+    env->ReleaseStringUTFChars(jpath, p);
+    signal(SIGILL, crashHandler);
+    signal(SIGSEGV, crashHandler);
+    signal(SIGABRT, crashHandler);
+    signal(SIGBUS, crashHandler);
+    signal(SIGFPE, crashHandler);
+}
 
 extern "C"
 JNIEXPORT jlong JNICALL
