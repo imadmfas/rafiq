@@ -74,31 +74,32 @@ public final class VoiceMatcher {
      */
     public static short[] record(Context c, int ms) {
         if (c != null) appCtx = c.getApplicationContext();
+        if (okRate == 0) loadCfg();          // restore a previously-working combo across launches
         Object focus = requestFocus();
         try {
-            // 1) reuse a previously-working combo
+            // 1) reuse a previously-working combo (no re-probing → no audio-driver stress)
             if (okRate > 0) {
                 short[] pcm = captureCfg(okSource, okRate, okCh, ms);
                 if (peakOf(pcm) >= 200) { setDiag(okSource, okRate, okCh, peakOf(pcm)); return trim(pcm); }
             }
-            // 2) probe combos (ordered by likelihood on car HALs)
+            // 2) probe combos (mono only — stereo upsets some car audio HALs)
             int[] sources = { MediaRecorder.AudioSource.MIC,
                               MediaRecorder.AudioSource.VOICE_RECOGNITION,
                               MediaRecorder.AudioSource.DEFAULT };
             int[] rates = { 48000, 16000 };
-            int[] chans = { AudioFormat.CHANNEL_IN_MONO, AudioFormat.CHANNEL_IN_STEREO };
+            int[] chans = { AudioFormat.CHANNEL_IN_MONO };
             short[] best = new short[SR * ms / 1000]; int bestPeak = -1;
             int bS = MediaRecorder.AudioSource.MIC, bR = 0, bC = 0;
             for (int ch : chans) for (int rate : rates) for (int src : sources) {
                 short[] probe = captureCfg(src, rate, ch, 250);
                 int pk = peakOf(probe);
                 if (pk > bestPeak) { bestPeak = pk; bS = src; bR = rate; bC = ch; }
-                if (pk >= 700) { okSource = src; okRate = rate; okCh = ch;
+                if (pk >= 700) { okSource = src; okRate = rate; okCh = ch; saveCfg();
                     short[] full = captureCfg(src, rate, ch, ms);
                     setDiag(src, rate, ch, peakOf(full)); return trim(full); }
             }
             // nothing crossed the bar — use the loudest combo we saw
-            if (bR > 0) { okSource = bS; okRate = bR; okCh = bC;
+            if (bR > 0) { okSource = bS; okRate = bR; okCh = bC; saveCfg();
                 short[] full = captureCfg(bS, bR, bC, ms);
                 setDiag(bS, bR, bC, peakOf(full)); return trim(full); }
             setDiag(bS, 0, 0, 0);
@@ -106,6 +107,23 @@ public final class VoiceMatcher {
         } finally {
             abandonFocus(focus);
         }
+    }
+
+    private static void loadCfg() {
+        try {
+            if (appCtx == null) return;
+            SharedPreferences p = appCtx.getSharedPreferences("mic_cfg", Context.MODE_PRIVATE);
+            int r = p.getInt("rate", 0);
+            if (r > 0) { okSource = p.getInt("src", MediaRecorder.AudioSource.MIC); okRate = r; okCh = p.getInt("ch", AudioFormat.CHANNEL_IN_MONO); }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void saveCfg() {
+        try {
+            if (appCtx == null) return;
+            appCtx.getSharedPreferences("mic_cfg", Context.MODE_PRIVATE).edit()
+                    .putInt("src", okSource).putInt("rate", okRate).putInt("ch", okCh).apply();
+        } catch (Throwable ignored) {}
     }
 
     private static void setDiag(int src, int rate, int ch, int peak) {
