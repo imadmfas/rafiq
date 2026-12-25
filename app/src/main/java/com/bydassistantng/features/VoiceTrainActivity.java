@@ -170,22 +170,30 @@ public class VoiceTrainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 61); return;
         }
         busy = true;
-        header.setText("جارٍ تحميل النموذج (مرّة واحدة قد تطول)…");
+        header.setText("① جارٍ تحميل النموذج (مرّة واحدة قد تطول)…");
         new Thread(() -> {
+            long t0 = System.currentTimeMillis();
             boolean ready = WhisperStt.ensureLoaded(this);
             if (!ready) { h.post(() -> { busy = false; header.setText("تعذّر تحميل نموذج Whisper"); }); return; }
-            h.post(() -> header.setText("🔴 قل أمرًا الآن…"));
+            long tLoad = System.currentTimeMillis() - t0;
+            h.post(() -> header.setText("② 🔴 قل أمرًا الآن… (تحميل " + tLoad + "ms)"));
+            long t1 = System.currentTimeMillis();
             short[] pcm = VoiceMatcher.record(this,3000);
-            int peak = VoiceMatcher.lastPeak; String src = VoiceMatcher.lastSource;
+            long tRec = System.currentTimeMillis() - t1;
+            final int peak = VoiceMatcher.lastPeak; final String cfg = VoiceMatcher.lastConfig;
+            if (peak < 400) { h.post(() -> { busy = false;
+                header.setText("لا صوت (مستوى " + peak + " / " + cfg + ") — التقاط " + tRec + "ms"); }); return; }
+            h.post(() -> header.setText("③ جارٍ التحليل… (التقاط " + tRec + "ms، صوت " + peak + ")"));
+            long t2 = System.currentTimeMillis();
             String text = WhisperStt.transcribe(pcm, "ar");
+            long tStt = System.currentTimeMillis() - t2;
             Object[] m = WhisperStt.matchCommand(text);
             h.post(() -> {
                 busy = false;
-                if (peak < 400) { header.setText("لا صوت (مستوى " + peak + " / " + VoiceMatcher.lastConfig + ")"); return; }
                 String line = "سمعت: «" + (text.isEmpty() ? "—" : text) + "»";
                 if (m != null) line += "\nالأمر: " + m[1] + String.format("  (%.2f)", (double) m[2]);
                 else line += "\n(لا أمر مطابق)";
-                line += "  صوت " + peak + " / " + VoiceMatcher.lastConfig;
+                line += "\nصوت " + peak + " / " + cfg + " · تحليل " + tStt + "ms";
                 header.setText(line);
             });
         }).start();

@@ -84,15 +84,13 @@ public final class VoiceMatcher {
             // 2) probe combos (ordered by likelihood on car HALs)
             int[] sources = { MediaRecorder.AudioSource.MIC,
                               MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                              MediaRecorder.AudioSource.DEFAULT,
-                              MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-                              MediaRecorder.AudioSource.UNPROCESSED /* API24+; ignored if unsupported */ };
-            int[] rates = { 48000, 16000, 44100 };
+                              MediaRecorder.AudioSource.DEFAULT };
+            int[] rates = { 48000, 16000 };
             int[] chans = { AudioFormat.CHANNEL_IN_MONO, AudioFormat.CHANNEL_IN_STEREO };
             short[] best = new short[SR * ms / 1000]; int bestPeak = -1;
             int bS = MediaRecorder.AudioSource.MIC, bR = 0, bC = 0;
             for (int ch : chans) for (int rate : rates) for (int src : sources) {
-                short[] probe = captureCfg(src, rate, ch, 350);
+                short[] probe = captureCfg(src, rate, ch, 250);
                 int pk = peakOf(probe);
                 if (pk > bestPeak) { bestPeak = pk; bS = src; bR = rate; bC = ch; }
                 if (pk >= 700) { okSource = src; okRate = rate; okCh = ch;
