@@ -176,7 +176,7 @@ public final class VoiceMatcher {
             AudioManager am = (AudioManager) appCtx.getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return null;
             if (Build.VERSION.SDK_INT >= 26) {
-                AudioFocusRequest r = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSITIVE_EXCLUSIVE)
+                AudioFocusRequest r = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
                         .setAudioAttributes(new AudioAttributes.Builder()
                                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
