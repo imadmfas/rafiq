@@ -250,13 +250,7 @@ public class OverlayService extends Service {
                     return;
                 }
                 if (r == null) { Toast.makeText(this, "لا توجد أوامر مدرَّبة — درّبها أولًا", Toast.LENGTH_SHORT).show(); return; }
-                double best = (double) r[2], second = (double) r[3];
-                boolean ok = second == Double.MAX_VALUE || best < 0.93 * second;
-                if (!ok) {
-                    Toast.makeText(this, "غير واضح: " + r[1] + " (" + Math.round(best) + " / "
-                            + Math.round(second) + ") صوت " + peak + " — أعد", Toast.LENGTH_LONG).show();
-                    return;
-                }
+                // Push-to-talk: the user meant a command, so always execute the closest match.
                 Toast.makeText(this, "تنفيذ: " + r[1], Toast.LENGTH_SHORT).show();
                 tapId((String) r[0]);
             });

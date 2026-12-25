@@ -75,6 +75,16 @@ public class VoiceTrainActivity extends Activity {
                 }
                 st.delete(); if (cr.exists()) cr.delete();
             }
+            java.io.File lk = new java.io.File(getFilesDir(), "last_key.txt");
+            if (lk.exists()) {
+                String key = readSmall(lk);
+                if (!key.isEmpty()) {
+                    TextView kv = new TextView(this);
+                    kv.setTextColor(Color.rgb(140,180,255)); kv.setTextSize(13);
+                    kv.setText("آخر زرّ مقود: " + key);
+                    root.addView(kv);
+                }
+            }
         } catch (Throwable ignored) {}
 
         list = new LinearLayout(this);

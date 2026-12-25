@@ -36,6 +36,10 @@ public class ClimateAccessibilityService extends AccessibilityService {
     @Override public boolean onKeyEvent(KeyEvent event) {
         if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
         int k = event.getKeyCode();
+        // Diagnostic: remember the last hardware key we saw, so we can learn the steering button's code.
+        try (java.io.FileWriter w = new java.io.FileWriter(new File(getFilesDir(), "last_key.txt"))) {
+            w.write("keycode=" + k + " (" + KeyEvent.keyCodeToString(k) + ")");
+        } catch (Throwable ignored) {}
         boolean voiceKey = k == KeyEvent.KEYCODE_VOICE_ASSIST       // 231 — steering voice button
                 || k == KeyEvent.KEYCODE_HEADSETHOOK               // 79  — many wheels send this
                 || k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE          // 85
