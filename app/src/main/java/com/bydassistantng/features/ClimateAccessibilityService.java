@@ -2,8 +2,10 @@ package com.bydassistantng.features;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
+import android.content.Intent;
 import android.graphics.Path;
 import android.graphics.Rect;
+import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -27,6 +29,28 @@ public class ClimateAccessibilityService extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
     @Override public void onInterrupt() { }
     @Override public void onDestroy() { instance = null; super.onDestroy(); }
+
+    private long lastKeyMs;
+
+    /** Capture the steering-wheel voice/mic key and start the AC voice command, like SmartBYD. */
+    @Override public boolean onKeyEvent(KeyEvent event) {
+        if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+        int k = event.getKeyCode();
+        boolean voiceKey = k == KeyEvent.KEYCODE_VOICE_ASSIST       // 231 — steering voice button
+                || k == KeyEvent.KEYCODE_HEADSETHOOK               // 79  — many wheels send this
+                || k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE          // 85
+                || k == KeyEvent.KEYCODE_SEARCH                    // 84
+                || k == 0x1000001;                                 // some BYD units use a vendor code
+        if (!voiceKey) return false;
+        long now = System.currentTimeMillis();
+        if (now - lastKeyMs < 1500) return true;   // debounce repeats
+        lastKeyMs = now;
+        try {
+            Intent i = new Intent(this, OverlayService.class).setAction(OverlayService.ACTION_VOICE_NOW);
+            startService(i);
+        } catch (Throwable ignored) {}
+        return true;  // consume so the system assistant doesn't also open
+    }
 
     /** Dump the active window's interactive node tree to a file, for mapping the climate controls. */
     public String captureTree() {

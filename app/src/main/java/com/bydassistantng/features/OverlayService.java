@@ -54,9 +54,16 @@ public class OverlayService extends Service {
 
     @Override public IBinder onBind(Intent i) { return null; }
 
+    public static final String ACTION_VOICE_NOW = "com.bydassistantng.VOICE_NOW";
+
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         startForegroundSafe();
         if (panel == null) showPanel();
+        if (intent != null && ACTION_VOICE_NOW.equals(intent.getAction())) {
+            // Triggered by the steering-wheel voice/mic key (via the accessibility service).
+            if (VoiceMatcher.trainedCount(this) >= 2) startVoiceOffline();
+            else Toast.makeText(this, "درّب الأوامر الصوتية أولًا", Toast.LENGTH_LONG).show();
+        }
         return START_STICKY;
     }
 
@@ -225,6 +232,10 @@ public class OverlayService extends Service {
 
     /** Offline: record, match against trained templates, and tap the best command. */
     private void startVoiceOffline() {
+        // Bring the car's climate screen to the front now, so it's ready by the time we tap.
+        ClimateAccessibilityService s0 = ClimateAccessibilityService.instance;
+        String pkg0 = s0 != null ? s0.activePackage() : null;
+        if (pkg0 == null || !pkg0.contains("airconditioning")) openClimate();
         Toast.makeText(this, "🎤 قل الأمر الآن…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             short[] pcm = VoiceMatcher.record(this,1600);
