@@ -82,6 +82,12 @@ android {
         }
     }
 
+    // The bundled Whisper model (assets/models/*.bin) is already quantised; don't let aapt compress it,
+    // so it is copied out fast at first run and does not bloat the build.
+    androidResources {
+        noCompress += "bin"
+    }
+
     defaultConfig {
         applicationId = "com.bydassistantng.mosul"
         minSdk = 24

@@ -18,6 +18,27 @@ jobs:
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-37" "build-tools;35.0.0" "platform-tools" \
             "ndk;27.2.12479018" "cmake;3.22.1" 2>&1 | tail -3
+      - name: Fetch whisper.cpp source (pinned)
+        run: |
+          set -e
+          DST=app/src/main/cpp/whisper
+          if [ ! -f "$DST/CMakeLists.txt" ]; then
+            git clone --filter=blob:none https://github.com/ggerganov/whisper.cpp "$DST"
+            git -C "$DST" checkout c331e9c
+          fi
+          ls "$DST/include/whisper.h"
+      - name: Fetch Whisper model (bundled offline STT)
+        run: |
+          set -e
+          MDIR=app/src/main/assets/models
+          mkdir -p "$MDIR"
+          OUT="$MDIR/ggml-small-q8_0.bin"
+          if [ ! -s "$OUT" ]; then
+            curl -fL --retry 3 -o "$OUT" \
+              https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q8_0.bin
+          fi
+          echo "model size: $(du -m "$OUT" | cut -f1) MB"
+          test "$(stat -c%s "$OUT")" -gt 200000000
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4

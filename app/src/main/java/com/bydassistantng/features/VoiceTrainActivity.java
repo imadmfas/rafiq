@@ -75,6 +75,14 @@ public class VoiceTrainActivity extends Activity {
         test.setOnClickListener(v -> runTest());
         root.addView(test);
 
+        Button wtest = new Button(this);
+        wtest.setText("🧠 اختبار Whisper (تعرّف ذكي دون إنترنت)");
+        wtest.setTextColor(Color.WHITE); wtest.setBackgroundColor(Color.rgb(40, 70, 60));
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, -2);
+        wlp.setMargins(0, UiTheme.dp(this,10), 0, 0); wtest.setLayoutParams(wlp);
+        wtest.setOnClickListener(v -> runWhisperTest());
+        root.addView(wtest);
+
         setContentView(sv);
     }
 
@@ -151,6 +159,34 @@ public class VoiceTrainActivity extends Activity {
                     header.setText((ok ? "تطابق: " : "الأقرب: ") + r[1]
                             + String.format("  [%.1f / %.1f] صوت %d/%s", best, second, peak, src));
                 }
+            });
+        }).start();
+    }
+
+    private void runWhisperTest() {
+        if (busy) return;
+        if (!WhisperStt.available()) { header.setText("محرّك Whisper غير متوفّر في هذه النسخة"); return; }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 61); return;
+        }
+        busy = true;
+        header.setText("جارٍ تحميل النموذج (مرّة واحدة قد تطول)…");
+        new Thread(() -> {
+            boolean ready = WhisperStt.ensureLoaded(this);
+            if (!ready) { h.post(() -> { busy = false; header.setText("تعذّر تحميل نموذج Whisper"); }); return; }
+            h.post(() -> header.setText("🔴 قل أمرًا الآن…"));
+            short[] pcm = VoiceMatcher.record(3000);
+            int peak = VoiceMatcher.lastPeak; String src = VoiceMatcher.lastSource;
+            String text = WhisperStt.transcribe(pcm, "ar");
+            Object[] m = WhisperStt.matchCommand(text);
+            h.post(() -> {
+                busy = false;
+                if (peak < 400) { header.setText("لا صوت (مستوى " + peak + "/" + src + ")"); return; }
+                String line = "سمعت: «" + (text.isEmpty() ? "—" : text) + "»";
+                if (m != null) line += "\nالأمر: " + m[1] + String.format("  (%.2f)", (double) m[2]);
+                else line += "\n(لا أمر مطابق)";
+                line += "  صوت " + peak;
+                header.setText(line);
             });
         }).start();
     }

@@ -175,3 +175,6 @@ release-assets/
 
 signing.properties
 *.keystore
+# Vendored at CI time (pinned), not committed
+app/src/main/cpp/whisper/
+app/src/main/assets/models/*.bin
