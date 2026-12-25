@@ -30,8 +30,11 @@ if(EXISTS ${WHISPER_DIR}/CMakeLists.txt)
     set(GGML_BUILD_EXAMPLES    OFF CACHE BOOL "" FORCE)
     # DiLink 2 uses an old ARMv8.0 CPU (no dotprod / fp16-arith / i8mm). Pin the baseline arch so
     # ggml never emits those instructions, which would crash (SIGILL) during inference on that chip.
-    set(GGML_NATIVE            OFF         CACHE BOOL   "" FORCE)
-    set(GGML_CPU_ARM_ARCH      "armv8-a"   CACHE STRING "" FORCE)
+    # SmartBYD runs fast on this chip, which proves it supports the accelerated int8 (dotprod) and
+    # fp16 instructions, so enable them — our native crash handler reports a SIGILL if any model does
+    # not. (Fall back to "armv8-a" if that ever happens.)
+    set(GGML_NATIVE            OFF                      CACHE BOOL   "" FORCE)
+    set(GGML_CPU_ARM_ARCH      "armv8.2-a+dotprod+fp16" CACHE STRING "" FORCE)
     add_subdirectory(${WHISPER_DIR} ${CMAKE_CURRENT_BINARY_DIR}/whisper_build EXCLUDE_FROM_ALL)
 
     add_library(bydwhisper SHARED whisper_jni.cpp)

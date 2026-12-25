@@ -91,6 +91,13 @@ Java_com_bydassistantng_features_WhisperStt_nativeTranscribe(JNIEnv *env, jclass
     p.print_timestamps= false;
     p.suppress_blank  = true;
     p.temperature     = 0.0f;
+    // Decode exactly once: whisper's default retries the whole decode up to ~6 times at rising
+    // temperatures when it dislikes the result — on a slow CPU that turns seconds into minutes.
+    p.temperature_inc = 0.0f;
+    p.greedy.best_of  = 1;
+    p.entropy_thold   = 100.0f;   // never trigger the compression-ratio fallback
+    p.logprob_thold   = -100.0f;  // never trigger the avg-logprob fallback
+    p.no_speech_thold = 1.0f;     // never bail as "no speech"
     // Only process as much audio context as the clip needs (default is a full 30 s) — this is the
     // single biggest speed-up for short commands on a weak CPU.
     if (audioCtx > 0) p.audio_ctx = audioCtx;
