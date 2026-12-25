@@ -32,13 +32,13 @@ jobs:
           set -e
           MDIR=app/src/main/assets/models
           mkdir -p "$MDIR"
-          OUT="$MDIR/ggml-small-q8_0.bin"
+          OUT="$MDIR/ggml-base-q8_0.bin"
           if [ ! -s "$OUT" ]; then
             curl -fL --retry 3 -o "$OUT" \
-              https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q8_0.bin
+              https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q8_0.bin
           fi
           echo "model size: $(du -m "$OUT" | cut -f1) MB"
-          test "$(stat -c%s "$OUT")" -gt 200000000
+          test "$(stat -c%s "$OUT")" -gt 60000000
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
