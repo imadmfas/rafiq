@@ -17,8 +17,8 @@ import java.io.OutputStream;
  * nearest climate command in {@link VoiceMatcher#COMMANDS}.
  */
 public final class WhisperStt {
-    public static final String MODEL_ASSET = "models/ggml-tiny-q8_0.bin";
-    private static final String MODEL_FILE = "ggml-tiny-q8_0.bin";
+    public static final String MODEL_ASSET = "models/ggml-base-q8_0.bin";
+    private static final String MODEL_FILE = "ggml-base-q8_0.bin";
 
     private static boolean libOk;
     static {
@@ -54,7 +54,7 @@ public final class WhisperStt {
         if (ctx != 0) return true;
         try {
             // reclaim space from the previous (heavier) model, if any
-            File old = new File(c.getFilesDir(), "ggml-base-q8_0.bin");
+            File old = new File(c.getFilesDir(), "ggml-tiny-q8_0.bin");
             if (old.exists()) old.delete();
             File model = new File(c.getFilesDir(), MODEL_FILE);
             long assetSize = assetSize(c, MODEL_ASSET);
@@ -104,6 +104,12 @@ public final class WhisperStt {
         double best = 0, second = 0;
         for (String[] cm : VoiceMatcher.COMMANDS) {
             double s = similarity(r, normalize(cm[0]));
+            if (cm.length > 2 && cm[2] != null) {        // also try each synonym; keep the best
+                for (String syn : cm[2].split("\\|")) {
+                    double ss = similarity(r, normalize(syn));
+                    if (ss > s) s = ss;
+                }
+            }
             if (s > best) { second = best; best = s; bestId = cm[1]; bestLabel = cm[0]; }
             else if (s > second) second = s;
         }
