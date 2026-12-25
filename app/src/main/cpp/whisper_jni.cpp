@@ -66,7 +66,8 @@ extern "C"
 JNIEXPORT jstring JNICALL
 Java_com_bydassistantng_features_WhisperStt_nativeTranscribe(JNIEnv *env, jclass,
                                                              jlong ctxPtr, jfloatArray jpcm,
-                                                             jstring jlang) {
+                                                             jstring jlang, jstring jprompt,
+                                                             jint audioCtx) {
     auto *ctx = reinterpret_cast<whisper_context *>(ctxPtr);
     if (ctx == nullptr) return env->NewStringUTF("");
 
@@ -75,6 +76,7 @@ Java_com_bydassistantng_features_WhisperStt_nativeTranscribe(JNIEnv *env, jclass
     env->GetFloatArrayRegion(jpcm, 0, n, pcm.data());
 
     const char *lang = env->GetStringUTFChars(jlang, nullptr);
+    const char *prompt = jprompt ? env->GetStringUTFChars(jprompt, nullptr) : nullptr;
 
     whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     p.language        = lang;         // "ar", "en", "fa" (used for Kurdish ckb model)
@@ -89,6 +91,11 @@ Java_com_bydassistantng_features_WhisperStt_nativeTranscribe(JNIEnv *env, jclass
     p.print_timestamps= false;
     p.suppress_blank  = true;
     p.temperature     = 0.0f;
+    // Only process as much audio context as the clip needs (default is a full 30 s) — this is the
+    // single biggest speed-up for short commands on a weak CPU.
+    if (audioCtx > 0) p.audio_ctx = audioCtx;
+    // Bias the decoder toward the climate-command vocabulary (helps the tiny model).
+    if (prompt && prompt[0]) p.initial_prompt = prompt;
 
     std::string out;
     if (whisper_full(ctx, p, pcm.data(), (int) pcm.size()) == 0) {
@@ -101,6 +108,7 @@ Java_com_bydassistantng_features_WhisperStt_nativeTranscribe(JNIEnv *env, jclass
         LOGE("whisper_full failed");
     }
     env->ReleaseStringUTFChars(jlang, lang);
+    if (prompt) env->ReleaseStringUTFChars(jprompt, prompt);
 
     // trim leading/trailing spaces
     size_t a = out.find_first_not_of(" \t\r\n");

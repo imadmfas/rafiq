@@ -27,7 +27,7 @@ public final class WhisperStt {
     }
 
     private static native long nativeInit(String modelPath);
-    private static native String nativeTranscribe(long ctx, float[] pcm, String lang);
+    private static native String nativeTranscribe(long ctx, float[] pcm, String lang, String prompt, int audioCtx);
     private static native void nativeFree(long ctx);
     private static native void nativeInstallCrashHandler(String path);
 
@@ -69,12 +69,24 @@ public final class WhisperStt {
         }
     }
 
+    /** Vocabulary hint built from the command list — biases the small model toward these words. */
+    private static String promptCache;
+    private static String commandPrompt() {
+        if (promptCache != null) return promptCache;
+        StringBuilder b = new StringBuilder("أوامر التحكم بمكيف السيارة: ");
+        for (String[] cm : VoiceMatcher.COMMANDS) b.append(cm[0]).append("، ");
+        return promptCache = b.toString();
+    }
+
     /** Recognise speech. lang: "ar", "en". Returns trimmed text ("" on failure). */
     public static synchronized String transcribe(short[] pcm, String lang) {
         if (ctx == 0 || pcm == null || pcm.length == 0) return "";
         float[] f = new float[pcm.length];
         for (int i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768f;
-        try { return nativeTranscribe(ctx, f, lang == null ? "ar" : lang); }
+        // audio_ctx sized to the clip length (~1500 frames = 30 s) plus margin → much faster.
+        int sec = Math.max(1, pcm.length / 16000);
+        int actx = Math.min(1500, 64 + sec * 60);
+        try { return nativeTranscribe(ctx, f, lang == null ? "ar" : lang, commandPrompt(), actx); }
         catch (Throwable t) { return ""; }
     }
 
