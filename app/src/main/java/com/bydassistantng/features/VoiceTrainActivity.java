@@ -60,6 +60,28 @@ public class VoiceTrainActivity extends Activity {
         header.setText("المدرَّب: " + VoiceMatcher.trainedCount(this) + " من " + VoiceMatcher.COMMANDS.length);
         root.addView(header);
 
+        // Engine switch: Whisper (real STT, no training needed) vs the fast trained matcher.
+        final android.content.SharedPreferences sp = getSharedPreferences("byd", MODE_PRIVATE);
+        final Button engine = new Button(this);
+        engine.setTextColor(Color.WHITE);
+        final Runnable paint = () -> {
+            boolean w = !"match".equals(sp.getString("voice_engine", "whisper"));
+            engine.setText(w ? "المحرّك: Whisper (تعرّف ذكي) — اضغط للتبديل" : "المحرّك: مطابقة سريعة (تحتاج تدريبًا) — اضغط للتبديل");
+            engine.setBackgroundColor(w ? Color.rgb(40, 70, 60) : Color.rgb(58, 46, 90));
+        };
+        paint.run();
+        engine.setOnClickListener(v -> {
+            boolean w = !"match".equals(sp.getString("voice_engine", "whisper"));
+            sp.edit().putString("voice_engine", w ? "match" : "whisper").apply();
+            paint.run();
+        });
+        root.addView(engine);
+
+        TextView engineHint = new TextView(this);
+        engineHint.setTextColor(Color.rgb(180,200,220)); engineHint.setTextSize(12);
+        engineHint.setText("Whisper يحوّل كلامك إلى نصّ ثم ينفّذ الأمر، بلا تدريب وبلا إنترنت — جرّبه وقارن سرعته ودقّته.");
+        root.addView(engineHint);
+
         // If the previous attempt crashed, show exactly where and why (survives the app restart).
         try {
             java.io.File st = new java.io.File(getFilesDir(), "whisper_stage.txt");

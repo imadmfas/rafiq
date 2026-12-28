@@ -49,6 +49,7 @@ public class OverlayService extends Service {
 
     private WindowManager wm;
     private View panel;
+    private boolean whisperWarmed = false;
     private View grid;
     private boolean collapsed;
 
@@ -59,9 +60,13 @@ public class OverlayService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         startForegroundSafe();
         if (panel == null) showPanel();
+        if (!whisperWarmed && useWhisper(this)) {
+            whisperWarmed = true;
+            new Thread(() -> { WhisperStt.installCrash(this); WhisperStt.ensureLoaded(this); }).start();
+        }
         if (intent != null && ACTION_VOICE_NOW.equals(intent.getAction())) {
             // Triggered by the steering-wheel voice/mic key (via the accessibility service).
-            if (VoiceMatcher.trainedCount(this) >= 2) startVoiceOffline();
+            if (useWhisper(this) || VoiceMatcher.trainedCount(this) >= 2) startVoiceOffline();
             else Toast.makeText(this, "درّب الأوامر الصوتية أولًا", Toast.LENGTH_LONG).show();
         }
         return START_STICKY;
@@ -212,8 +217,8 @@ public class OverlayService extends Service {
     /** Listen for an Arabic AC command and execute it by tapping the matching control. */
     private void startVoice() {
         if (ClimateAccessibilityService.instance == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
-        // Prefer the offline trained matcher (works without internet/Google).
-        if (VoiceMatcher.trainedCount(this) >= 2) { startVoiceOffline(); return; }
+        // Prefer offline recognition (Whisper STT, or the trained matcher) — works without internet.
+        if (useWhisper(this) || VoiceMatcher.trainedCount(this) >= 2) { startVoiceOffline(); return; }
         if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
             Toast.makeText(this, "درّب الأوامر الصوتية أولًا من «تدريب الأوامر الصوتية»", Toast.LENGTH_LONG).show();
             return;
@@ -241,16 +246,37 @@ public class OverlayService extends Service {
     }
 
     /** Offline: record, match against trained templates, and tap the best command. */
+    /** Which recognition engine the voice button uses: "whisper" (real STT, default) or "match". */
+    public static boolean useWhisper(Context c) {
+        return !"match".equals(c.getSharedPreferences("byd", MODE_PRIVATE).getString("voice_engine", "whisper"));
+    }
+
     private void startVoiceOffline() {
         // Bring the car's climate screen to the front now, so it's ready by the time we tap.
         ClimateAccessibilityService s0 = ClimateAccessibilityService.instance;
         String pkg0 = s0 != null ? s0.activePackage() : null;
         if (pkg0 == null || !pkg0.contains("airconditioning")) openClimate();
+        final boolean whisper = useWhisper(this);
         Toast.makeText(this, "🎤 قل الأمر الآن…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
-            short[] pcm = VoiceMatcher.record(this,1600);
+            short[] pcm = VoiceMatcher.record(this, whisper ? 2200 : 1600);
             final int peak = VoiceMatcher.lastPeak;
-            final String src = VoiceMatcher.lastSource;
+            if (whisper) {
+                final long t0 = System.currentTimeMillis();
+                final boolean ready = WhisperStt.ensureLoaded(this);
+                final String text = ready ? WhisperStt.transcribe(pcm, "ar") : "";
+                final long dt = System.currentTimeMillis() - t0;
+                final Object[] r = (text == null || text.isEmpty()) ? null : WhisperStt.matchCommand(text);
+                handler.post(() -> {
+                    if (peak < 400) { Toast.makeText(this, "المايكروفون لم يلتقط صوتًا (مستوى " + peak + ")", Toast.LENGTH_LONG).show(); return; }
+                    if (!ready) { Toast.makeText(this, "محرّك Whisper غير جاهز", Toast.LENGTH_LONG).show(); return; }
+                    if (text == null || text.isEmpty()) { Toast.makeText(this, "لم أسمع كلامًا واضحًا (" + dt + "ms)", Toast.LENGTH_LONG).show(); return; }
+                    if (r == null) { Toast.makeText(this, "سمعت: «" + text + "» — لم يطابق أمرًا (" + dt + "ms)", Toast.LENGTH_LONG).show(); return; }
+                    Toast.makeText(this, "سمعت: «" + text + "» ← " + r[1] + " (" + dt + "ms)", Toast.LENGTH_LONG).show();
+                    tapId((String) r[0]);
+                });
+                return;
+            }
             float[][] feat = VoiceMatcher.mfcc(pcm);
             final Object[] r = feat.length < 4 ? null : VoiceMatcher.best(this, feat);
             handler.post(() -> {
@@ -260,7 +286,6 @@ public class OverlayService extends Service {
                     return;
                 }
                 if (r == null) { Toast.makeText(this, "لا توجد أوامر مدرَّبة — درّبها أولًا", Toast.LENGTH_SHORT).show(); return; }
-                // Push-to-talk: the user meant a command, so always execute the closest match.
                 Toast.makeText(this, "تنفيذ: " + r[1], Toast.LENGTH_SHORT).show();
                 tapId((String) r[0]);
             });
