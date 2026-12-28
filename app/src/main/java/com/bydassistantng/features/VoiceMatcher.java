@@ -279,8 +279,22 @@ public final class VoiceMatcher {
         for (float[] fr : out) for (int k = 0; k < NCEP; k++) mean[k] += fr[k];
         for (int k = 0; k < NCEP; k++) mean[k] /= out.length;
         for (float[] fr : out) for (int k = 0; k < NCEP; k++) fr[k] -= mean[k];
-        return out;
+        // append delta (velocity) features, weighted up, so consonant transitions that tell
+        // apart near-identical commands (ارفع / اخفض, شغّل / أطفئ) weigh on the match
+        int T = out.length;
+        float[][] full = new float[T][NCEP * 2];
+        for (int t = 0; t < T; t++) {
+            int tm = Math.max(0, t - 1), tp = Math.min(T - 1, t + 1);
+            for (int k = 0; k < NCEP; k++) {
+                full[t][k] = out[t][k];
+                full[t][NCEP + k] = (out[tp][k] - out[tm][k]) * (float) DELTA_W;
+            }
+        }
+        return full;
     }
+    private static final double DELTA_W = 2.0;   // weight on delta features
+    private static final int ONSET = 45;         // ~0.45s: the leading verb that distinguishes a pair
+    private static final double ONSET_W = 1.3;    // extra weight on the onset distance
 
     private static double[][] melFilters() {
         double lowMel = mel(0), highMel = mel(SR / 2.0);
@@ -345,7 +359,13 @@ public final class VoiceMatcher {
     }
 
     // ---------- storage ----------
-    private static File dir(Context c) { File d = new File(c.getFilesDir(), "voice"); if (!d.exists()) d.mkdirs(); return d; }
+    /** First n frames (for onset-focused matching). */
+    private static float[][] head(float[][] a, int n) {
+        if (a.length <= n) return a;
+        float[][] h = new float[n][]; System.arraycopy(a, 0, h, 0, n); return h;
+    }
+    // "voice2": feature dimension changed (static+delta), so old single-dim templates are ignored
+    private static File dir(Context c) { File d = new File(c.getFilesDir(), "voice2"); if (!d.exists()) d.mkdirs(); return d; }
     private static File file(Context c, String key) { return new File(dir(c), key + ".mfc"); }
 
     private static final int MAX_TPL = 3;   // keep up to 3 voice samples per command for accuracy
@@ -403,7 +423,12 @@ public final class VoiceMatcher {
             java.util.List<float[][]> tpls = loadAll(c, cm[1]);
             if (tpls.isEmpty()) continue;
             double d = Double.MAX_VALUE;
-            for (float[][] t : tpls) d = Math.min(d, dtw(test, t));
+            float[][] tOn = head(test, ONSET);
+            for (float[][] t : tpls) {
+                double full = dtw(test, t);
+                double on = dtw(tOn, head(t, ONSET));   // emphasise the leading verb
+                d = Math.min(d, full + ONSET_W * on);
+            }
             if (d < best) { second = best; best = d; bestKey = cm[1]; bestLabel = cm[0]; }
             else if (d < second) second = d;
         }
