@@ -73,6 +73,23 @@ public class ClimateAccessibilityService extends AccessibilityService {
         } catch (Exception ex) { return null; }
     }
 
+    /** Dump EVERY node (even id-less, text-less ones) with class, clickable flag and bounds. */
+    private void walkFull(AccessibilityNodeInfo n, int depth, StringBuilder sb) {
+        if (n == null) return;
+        CharSequence txt = n.getText(), desc = n.getContentDescription(), cls = n.getClassName();
+        String id = n.getViewIdResourceName();
+        Rect r = new Rect(); n.getBoundsInScreen(r);
+        for (int i = 0; i < depth; i++) sb.append("  ");
+        if (n.isClickable()) sb.append("[زر] ");
+        String c = cls != null ? cls.toString() : "?";
+        sb.append(c.substring(c.lastIndexOf('.') + 1));
+        if (id != null) sb.append(" id=").append(id);
+        if (txt != null && txt.length() > 0) sb.append(" نص=\"").append(txt).append("\"");
+        if (desc != null && desc.length() > 0) sb.append(" وصف=\"").append(desc).append("\"");
+        sb.append(" @[").append(r.left).append(",").append(r.top).append("-").append(r.right).append(",").append(r.bottom).append("]\n");
+        for (int i = 0; i < n.getChildCount(); i++) walkFull(n.getChild(i), depth + 1, sb);
+    }
+
     private void walk(AccessibilityNodeInfo n, int depth, StringBuilder sb) {
         if (n == null) return;
         CharSequence txt = n.getText(), desc = n.getContentDescription();
@@ -167,7 +184,7 @@ public class ClimateAccessibilityService extends AccessibilityService {
                 AccessibilityNodeInfo r = w.getRoot();
                 sb.append("=== نافذة: type=").append(w.getType()).append(" layer=").append(w.getLayer())
                   .append(" package=").append(r != null ? r.getPackageName() : "-").append(" ===\n");
-                if (r != null) walk(r, 1, sb);
+                if (r != null) walkFull(r, 1, sb);   // every node (class + bounds), to catch id-less arrows
                 sb.append("\n");
             }
         } catch (Throwable t) { sb.append("خطأ: ").append(t).append("\n"); }
