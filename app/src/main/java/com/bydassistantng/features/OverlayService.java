@@ -159,15 +159,57 @@ public class OverlayService extends Service {
 
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
 
+    // --- System climate quick-bar (overlays any screen; summoned from the nav-bar temperature) ---
+    private static final String AC_STATE_ID  = "android:id/ac_bar_ac_state_layout_id";
+    private static final String AC_DEFROST_ID= "android:id/ac_bar_defrost_layout_id";
+    private static final String AC_WINDMODE_ID="android:id/ac_bar_wind_mode_layout_id";
+    private static final String NAV_TEMP_L   = "com.android.systemui:id/left_temperature_layout";
+    private static final String NAV_TEMP_R   = "com.android.systemui:id/right_temperature_layout";
+    // Coordinates of the id-less stepper arrows inside the quick-bar (bar container y-centre ≈ 600).
+    private static final int BAR_Y = 600;
+    private static final int TEMP_DOWN_X = 150, TEMP_UP_X = 390;   // left stepper  < Hi >
+    private static final int FAN_DOWN_X  = 890, FAN_UP_X  = 1130;  // right stepper < 3❄ >
+
+    /** Map a command's old climate-app view id to a quick-bar action, or null if the bar can't do it. */
+    private String barAction(String shortId) {
+        switch (shortId) {
+            case "front_ac_power_id": return "AC";
+            case "main_arrow_plus_img": return "TEMP_UP";
+            case "main_arrow_minus_img": return "TEMP_DOWN";
+            case "deputy_arrow_plus_img": return "TEMP_UP_R";
+            case "deputy_arrow_minus_img": return "TEMP_DOWN_R";
+            case "wind_max_id": return "FAN_UP";
+            case "wind_min_id": return "FAN_DOWN";
+            case "front_defrost_id": case "rear_defrost_id": return "DEFROST";
+            default: return null;   // max cooling, recirc, face/foot, compressor → climate app
+        }
+    }
+
     private void tapId(final String shortId) {
         final ClimateAccessibilityService s = ClimateAccessibilityService.instance;
         if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
-        // First: if the control is already visible in ANY window (we're on the climate screen, or the
-        // climate quick-panel is overlaying the current app), tap it in place without switching screens.
+        String action = barAction(shortId);
+        if (action != null) { execViaBar(s, action); return; }   // control from any screen via the quick-bar
+        // Controls the quick-bar lacks: open the climate app and tap there (fallback).
         if (s.tapByViewId(AC_PKG + ":id/" + shortId)) return;
-        // Otherwise open the climate screen, wait for it, then tap (fallback).
         openClimate();
         waitAndTap(s, shortId, 0);
+    }
+
+    /** Execute an AC action through the system quick-bar, which overlays the current screen. */
+    private void execViaBar(final ClimateAccessibilityService s, final String action) {
+        boolean passenger = action.endsWith("_R");
+        s.tapByViewId(passenger ? NAV_TEMP_R : NAV_TEMP_L);   // summon the quick-bar over the current app
+        handler.postDelayed(() -> {
+            switch (action) {
+                case "AC":        s.tapByViewId(AC_STATE_ID); break;
+                case "DEFROST":   s.tapByViewId(AC_DEFROST_ID); break;
+                case "TEMP_UP": case "TEMP_UP_R":   s.tapAt(TEMP_UP_X, BAR_Y); break;
+                case "TEMP_DOWN": case "TEMP_DOWN_R": s.tapAt(TEMP_DOWN_X, BAR_Y); break;
+                case "FAN_UP":    s.tapAt(FAN_UP_X, BAR_Y); break;
+                case "FAN_DOWN":  s.tapAt(FAN_DOWN_X, BAR_Y); break;
+            }
+        }, 450);
     }
 
     /** Poll for the climate screen to come to the front (up to ~3 s), then tap; retry opening if slow. */
