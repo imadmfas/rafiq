@@ -30,7 +30,7 @@ public class OverlayService extends Service {
     private static final String AC_PKG = "com.byd.airconditioning";
     // label, view-id (from the captured climate UI)
     private static final String[][] CONTROLS = {
-            {"الطاقة", "ac_key_layout_id"},
+            {"الطاقة", "front_ac_power_id"},
             {"حرارة السائق ▲", "main_arrow_plus_img"},
             {"حرارة السائق ▼", "main_arrow_minus_img"},
             {"حرارة الراكب ▲", "deputy_arrow_plus_img"},
@@ -198,16 +198,29 @@ public class OverlayService extends Service {
 
     /** Execute an AC action through the system quick-bar, which overlays the current screen. */
     private void execViaBar(final ClimateAccessibilityService s, final String action) {
-        boolean passenger = action.endsWith("_R");
+        final boolean passenger = action.endsWith("_R");
+        final String side = passenger ? "right" : "left";
+        final boolean isTemp = action.startsWith("TEMP");
+        final String before = s.readNavTemp(side);
         s.tapByViewId(passenger ? NAV_TEMP_R : NAV_TEMP_L);   // summon the quick-bar over the current app
         handler.postDelayed(() -> {
+            boolean tapped;
             switch (action) {
-                case "AC":        s.tapByViewId(AC_STATE_ID); break;
-                case "DEFROST":   s.tapByViewId(AC_DEFROST_ID); break;
-                case "TEMP_UP": case "TEMP_UP_R":   s.tapAt(TEMP_UP_X, BAR_Y); break;
-                case "TEMP_DOWN": case "TEMP_DOWN_R": s.tapAt(TEMP_DOWN_X, BAR_Y); break;
-                case "FAN_UP":    s.tapAt(FAN_UP_X, BAR_Y); break;
-                case "FAN_DOWN":  s.tapAt(FAN_DOWN_X, BAR_Y); break;
+                case "AC":        tapped = s.tapByViewId(AC_STATE_ID); break;
+                case "DEFROST":   tapped = s.tapByViewId(AC_DEFROST_ID); break;
+                case "TEMP_UP": case "TEMP_UP_R":   tapped = s.tapAt(TEMP_UP_X, BAR_Y); break;
+                case "TEMP_DOWN": case "TEMP_DOWN_R": tapped = s.tapAt(TEMP_DOWN_X, BAR_Y); break;
+                case "FAN_UP":    tapped = s.tapAt(FAN_UP_X, BAR_Y); break;
+                case "FAN_DOWN":  tapped = s.tapAt(FAN_DOWN_X, BAR_Y); break;
+                default: tapped = false;
+            }
+            if (!tapped) { Toast.makeText(this, "تعذّر إيجاد الشريط — أعد المحاولة", Toast.LENGTH_SHORT).show(); return; }
+            if (isTemp) {
+                // Read the result so we (and the tester) can see whether the temperature actually moved.
+                handler.postDelayed(() -> {
+                    String now = s.readNavTemp(side);
+                    Toast.makeText(this, "الحرارة: " + before + " ← " + now, Toast.LENGTH_LONG).show();
+                }, 500);
             }
         }, 450);
     }

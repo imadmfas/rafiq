@@ -197,7 +197,8 @@ public class ClimateAccessibilityService extends AccessibilityService {
         } catch (Exception ex) { return null; }
     }
 
-    /** Text shown in the nav-bar temperature button ("OFF" or e.g. "30"). */
+    /** Text shown in the nav-bar temperature button ("OFF" or e.g. "30"). Public for feedback. */
+    public String readNavTemp(String side) { return navTempText(side); }
     private String navTempText(String side) {
         for (AccessibilityNodeInfo root : allRoots()) {
             java.util.List<AccessibilityNodeInfo> l = root.findAccessibilityNodeInfosByViewId(
