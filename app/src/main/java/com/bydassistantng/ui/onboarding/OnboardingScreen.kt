@@ -143,10 +143,10 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
     val keyAdded = apiKey.isNotBlank()
     val canGoOn = when (step) {
         SetupStep.MICROPHONE -> micGranted
-        SetupStep.KEY -> keyAdded
+        SetupStep.KEY -> true   // Gemini key is optional — offline AC voice control needs no key
         else -> true
     }
-    val canStart = micGranted && keyAdded
+    val canStart = micGranted
 
     if (confirmCarVoiceOff) {
         AppAlertDialog(
@@ -167,7 +167,7 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
         when (s) {
             SetupStep.LANGUAGE -> stringResource(R.string.setup_state_language)
             SetupStep.MICROPHONE -> stringResource(if (micGranted) R.string.chip_allowed else R.string.setup_required)
-            SetupStep.KEY -> stringResource(if (keyAdded) R.string.setup_state_added else R.string.setup_required)
+            SetupStep.KEY -> stringResource(if (keyAdded) R.string.setup_state_added else R.string.setup_recommended)
             SetupStep.WHEEL -> stringResource(if (wheelSetup.enabled) R.string.setup_state_on else R.string.setup_recommended)
             SetupStep.AUTOSTART -> stringResource(if (autoStartOpened) R.string.setup_state_opened else R.string.setup_recommended)
             SetupStep.DONE -> stringResource(R.string.setup_state_done)
@@ -278,7 +278,7 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                             }
                         }
                         SetupStep.KEY -> {
-                            StepHeader(current + 1, steps.size, stringResource(R.string.setup_key_title), required = true, body = stringResource(R.string.setup_key_body))
+                            StepHeader(current + 1, steps.size, stringResource(R.string.setup_key_title), required = false, body = stringResource(R.string.setup_key_body))
                             SettingsSection("") {
                                 row {
                                     Column(modifier = Modifier.padding(20.dp)) {

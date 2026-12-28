@@ -49,15 +49,15 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun saveApiKeyAndFinish(apiKey: String, onFinished: () -> Unit) {
-        if (apiKey.isBlank()) {
-            _errorMessage.value = AppLanguage.string(context, R.string.onb_enter_key)
-            return
-        }
+        // The Gemini key is optional: offline AC voice control works without it. Save it only if the
+        // user entered one, then finish onboarding either way.
         viewModelScope.launch {
-            val saved = secureCredentials.setApiKey(apiKey.trim())
-            if (!saved) {
-                _errorMessage.value = AppLanguage.string(context, R.string.api_save_failed)
-                return@launch
+            if (apiKey.isNotBlank()) {
+                val saved = secureCredentials.setApiKey(apiKey.trim())
+                if (!saved) {
+                    _errorMessage.value = AppLanguage.string(context, R.string.api_save_failed)
+                    return@launch
+                }
             }
             preferencesRepository.setOnboardingCompleted(true)
             onFinished()
