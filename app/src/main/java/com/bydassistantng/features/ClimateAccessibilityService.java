@@ -114,20 +114,70 @@ public class ClimateAccessibilityService extends AccessibilityService {
         return null;
     }
 
-    /** Find a node by its resource id (e.g. com.byd.airconditioning:id/ac_key_layout_id) and tap it.
-     *  Clicks it if clickable, otherwise taps the centre of its live on-screen bounds. */
+    /** Roots of every window the service can see (active app + overlays/popups such as the
+     *  climate quick-panel), so controls can be tapped wherever they live. */
+    private java.util.List<AccessibilityNodeInfo> allRoots() {
+        java.util.List<AccessibilityNodeInfo> roots = new java.util.ArrayList<>();
+        try {
+            java.util.List<android.view.accessibility.AccessibilityWindowInfo> ws = getWindows();
+            if (ws != null) for (android.view.accessibility.AccessibilityWindowInfo w : ws) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null) roots.add(r);
+            }
+        } catch (Throwable ignored) {}
+        AccessibilityNodeInfo active = getRootInActiveWindow();
+        if (active != null && !roots.contains(active)) roots.add(active);
+        return roots;
+    }
+
+    /** Find a node by its resource id across ALL windows and tap it. Searching every window lets
+     *  us hit the climate quick-panel overlay without bringing the full climate app to the front. */
     public boolean tapByViewId(String viewId) {
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) return false;
-        java.util.List<AccessibilityNodeInfo> list = root.findAccessibilityNodeInfosByViewId(viewId);
-        if (list == null || list.isEmpty()) return false;
-        AccessibilityNodeInfo n = list.get(0);
-        AccessibilityNodeInfo c = n;
-        while (c != null && !c.isClickable()) c = c.getParent();
-        if (c != null) return c.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-        Rect r = new Rect(); n.getBoundsInScreen(r);
-        if (r.width() == 0 && r.height() == 0) return false;
-        return tapAt(r.centerX(), r.centerY());
+        for (AccessibilityNodeInfo root : allRoots()) {
+            java.util.List<AccessibilityNodeInfo> list = root.findAccessibilityNodeInfosByViewId(viewId);
+            if (list == null || list.isEmpty()) continue;
+            AccessibilityNodeInfo n = list.get(0);
+            AccessibilityNodeInfo c = n;
+            while (c != null && !c.isClickable()) c = c.getParent();
+            if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+            Rect r = new Rect(); n.getBoundsInScreen(r);
+            if (r.width() != 0 || r.height() != 0) return tapAt(r.centerX(), r.centerY());
+        }
+        return false;
+    }
+
+    /** True if any visible window (app or popup) contains this view id — i.e. the control is tappable now. */
+    public boolean viewIdPresent(String viewId) {
+        for (AccessibilityNodeInfo root : allRoots()) {
+            java.util.List<AccessibilityNodeInfo> list = root.findAccessibilityNodeInfosByViewId(viewId);
+            if (list != null && !list.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** Dump EVERY window (app + overlays) with its package and clickable ids — reveals the climate
+     *  quick-panel so we can target it. Bring up the panel (press a physical AC/temp button) first. */
+    public String captureAllWindows() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("# التقاط كل النوافذ: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new java.util.Date())).append("\n\n");
+        try {
+            java.util.List<android.view.accessibility.AccessibilityWindowInfo> ws = getWindows();
+            if (ws == null || ws.isEmpty()) sb.append("(لا نوافذ)\n");
+            else for (android.view.accessibility.AccessibilityWindowInfo w : ws) {
+                AccessibilityNodeInfo r = w.getRoot();
+                sb.append("=== نافذة: type=").append(w.getType()).append(" layer=").append(w.getLayer())
+                  .append(" package=").append(r != null ? r.getPackageName() : "-").append(" ===\n");
+                if (r != null) walk(r, 1, sb);
+                sb.append("\n");
+            }
+        } catch (Throwable t) { sb.append("خطأ: ").append(t).append("\n"); }
+        try {
+            File dir = getExternalFilesDir("capture");
+            if (dir != null && !dir.exists()) dir.mkdirs();
+            File f = new File(dir, "windows_" + System.currentTimeMillis() + ".txt");
+            try (FileWriter wr = new FileWriter(f)) { wr.write(sb.toString()); }
+            return f.getAbsolutePath();
+        } catch (Exception ex) { return null; }
     }
 
     /** Package name of the active window (to know if the climate screen is in front). */

@@ -162,10 +162,10 @@ public class OverlayService extends Service {
     private void tapId(final String shortId) {
         final ClimateAccessibilityService s = ClimateAccessibilityService.instance;
         if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
-        String pkg = s.activePackage();
-        if (pkg != null && pkg.contains("airconditioning")) { doTap(s, shortId); return; }
-        // Climate screen not in front (we may be on any app): open it, then wait until it is actually
-        // foreground before tapping — so voice control works from anywhere, like SmartBYD.
+        // First: if the control is already visible in ANY window (we're on the climate screen, or the
+        // climate quick-panel is overlaying the current app), tap it in place without switching screens.
+        if (s.tapByViewId(AC_PKG + ":id/" + shortId)) return;
+        // Otherwise open the climate screen, wait for it, then tap (fallback).
         openClimate();
         waitAndTap(s, shortId, 0);
     }
@@ -322,8 +322,8 @@ public class OverlayService extends Service {
     private void capture() {
         ClimateAccessibilityService s = ClimateAccessibilityService.instance;
         if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
-        String path = s.captureTree();
-        Toast.makeText(this, path != null ? "حُفظ الالتقاط" : "افتح شاشة المكيف ثم أعد المحاولة", Toast.LENGTH_LONG).show();
+        String path = s.captureAllWindows();   // dump every window (reveals the climate quick-panel)
+        Toast.makeText(this, path != null ? "حُفظ التقاط كل النوافذ" : "تعذّر الالتقاط", Toast.LENGTH_LONG).show();
     }
 
     private Button mini(String s) {
