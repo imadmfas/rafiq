@@ -158,16 +158,26 @@ public class OverlayService extends Service {
         final ClimateAccessibilityService s = ClimateAccessibilityService.instance;
         if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
         String pkg = s.activePackage();
+        if (pkg != null && pkg.contains("airconditioning")) { doTap(s, shortId); return; }
+        // Climate screen not in front (we may be on any app): open it, then wait until it is actually
+        // foreground before tapping — so voice control works from anywhere, like SmartBYD.
+        openClimate();
+        waitAndTap(s, shortId, 0);
+    }
+
+    /** Poll for the climate screen to come to the front (up to ~3 s), then tap; retry opening if slow. */
+    private void waitAndTap(final ClimateAccessibilityService s, final String shortId, final int tries) {
+        String pkg = s.activePackage();
         if (pkg != null && pkg.contains("airconditioning")) {
-            doTap(s, shortId);
+            handler.postDelayed(() -> doTap(s, shortId), 250);   // small settle for the node tree
             return;
         }
-        // climate screen not in front: try to open it, then tap
-        if (openClimate()) {
-            handler.postDelayed(() -> doTap(s, shortId), 850);
-        } else {
-            Toast.makeText(this, "افتح شاشة المكيف في السيارة أولًا", Toast.LENGTH_SHORT).show();
+        if (tries >= 20) {   // ~3 s with no climate screen
+            Toast.makeText(this, "تعذّر فتح شاشة المكيف", Toast.LENGTH_SHORT).show();
+            return;
         }
+        if (tries == 6) openClimate();   // nudge again if it didn't come up
+        handler.postDelayed(() -> waitAndTap(s, shortId, tries + 1), 150);
     }
 
     private void doTap(ClimateAccessibilityService s, String shortId) {

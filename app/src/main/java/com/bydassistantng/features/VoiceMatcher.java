@@ -348,34 +348,62 @@ public final class VoiceMatcher {
     private static File dir(Context c) { File d = new File(c.getFilesDir(), "voice"); if (!d.exists()) d.mkdirs(); return d; }
     private static File file(Context c, String key) { return new File(dir(c), key + ".mfc"); }
 
+    private static final int MAX_TPL = 3;   // keep up to 3 voice samples per command for accuracy
+    private static final int MAGIC = -12321; // marks the multi-template file format
+
+    /** Add a training sample for a command (keeps the most recent {@value #MAX_TPL}). */
     public static void save(Context c, String key, float[][] feat) {
+        java.util.List<float[][]> all = loadAll(c, key);
+        all.add(feat);
+        while (all.size() > MAX_TPL) all.remove(0);   // drop the oldest
         try (DataOutputStream o = new DataOutputStream(new FileOutputStream(file(c, key)))) {
-            o.writeInt(feat.length); o.writeInt(feat.length == 0 ? NCEP : feat[0].length);
-            for (float[] fr : feat) for (float v : fr) o.writeFloat(v);
+            o.writeInt(MAGIC); o.writeInt(all.size());
+            for (float[][] t : all) {
+                o.writeInt(t.length); o.writeInt(t.length == 0 ? NCEP : t[0].length);
+                for (float[] fr : t) for (float v : fr) o.writeFloat(v);
+            }
         } catch (Exception ignored) { }
     }
-    public static float[][] load(Context c, String key) {
-        File f = file(c, key); if (!f.exists()) return null;
+
+    /** All training samples for a command (handles both the old single-template and new formats). */
+    public static java.util.List<float[][]> loadAll(Context c, String key) {
+        java.util.List<float[][]> out = new java.util.ArrayList<>();
+        File f = file(c, key); if (!f.exists()) return out;
         try (DataInputStream in = new DataInputStream(new FileInputStream(f))) {
-            int n = in.readInt(), d = in.readInt();
-            float[][] out = new float[n][d];
-            for (int i = 0; i < n; i++) for (int j = 0; j < d; j++) out[i][j] = in.readFloat();
-            return out;
-        } catch (Exception e) { return null; }
+            int first = in.readInt();
+            if (first == MAGIC) {
+                int count = in.readInt();
+                for (int k = 0; k < count; k++) out.add(readTpl(in, -1));
+            } else {
+                out.add(readTpl(in, first));   // legacy: first int was the frame count
+            }
+        } catch (Exception ignored) { }
+        return out;
     }
+
+    private static float[][] readTpl(DataInputStream in, int nMaybe) throws Exception {
+        int n = nMaybe >= 0 ? nMaybe : in.readInt();
+        int d = in.readInt();
+        float[][] t = new float[n][d];
+        for (int i = 0; i < n; i++) for (int j = 0; j < d; j++) t[i][j] = in.readFloat();
+        return t;
+    }
+
     public static boolean isTrained(Context c, String key) { return file(c, key).exists(); }
     public static void clear(Context c, String key) { File f = file(c, key); if (f.exists()) f.delete(); }
     public static int trainedCount(Context c) { int n = 0; for (String[] cm : COMMANDS) if (isTrained(c, cm[1])) n++; return n; }
 
     // ---------- match ----------
-    /** Returns {viewId, label, bestDist, secondDist} for the closest trained command, or null. */
+    /** Returns {viewId, label, bestDist, secondDist} for the closest trained command, or null.
+     *  Each command's distance is the minimum over all its training samples. */
     public static Object[] best(Context c, float[][] test) {
         String bestKey = null, bestLabel = null;
         double best = Double.MAX_VALUE, second = Double.MAX_VALUE;
         for (String[] cm : COMMANDS) {
-            float[][] t = load(c, cm[1]);
-            if (t == null) continue;
-            double d = dtw(test, t);
+            java.util.List<float[][]> tpls = loadAll(c, cm[1]);
+            if (tpls.isEmpty()) continue;
+            double d = Double.MAX_VALUE;
+            for (float[][] t : tpls) d = Math.min(d, dtw(test, t));
             if (d < best) { second = best; best = d; bestKey = cm[1]; bestLabel = cm[0]; }
             else if (d < second) second = d;
         }
