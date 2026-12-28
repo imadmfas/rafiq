@@ -214,11 +214,13 @@ public class OverlayService extends Service {
                 case "FAN_DOWN":  tapped = s.tapAt(FAN_DOWN_X, BAR_Y); break;
                 default: tapped = false;
             }
+            aclog("  bar action=" + action + " tapped=" + tapped);
             if (!tapped) { Toast.makeText(this, "تعذّر إيجاد الشريط — أعد المحاولة", Toast.LENGTH_SHORT).show(); return; }
             if (isTemp) {
                 // Read the result so we (and the tester) can see whether the temperature actually moved.
                 handler.postDelayed(() -> {
                     String now = s.readNavTemp(side);
+                    aclog("  temp " + side + ": " + before + " → " + now);
                     Toast.makeText(this, "الحرارة: " + before + " ← " + now, Toast.LENGTH_LONG).show();
                 }, 500);
             }
@@ -326,6 +328,7 @@ public class OverlayService extends Service {
                     if (peak < 400) { Toast.makeText(this, "المايكروفون لم يلتقط صوتًا (مستوى " + peak + ")", Toast.LENGTH_LONG).show(); return; }
                     if (!ready) { Toast.makeText(this, "محرّك Whisper غير جاهز", Toast.LENGTH_LONG).show(); return; }
                     if (text == null || text.isEmpty()) { Toast.makeText(this, "لم أسمع كلامًا واضحًا (" + dt + "ms)", Toast.LENGTH_LONG).show(); return; }
+                    aclog("WHISPER سمع=\"" + text + "\" dt=" + dt + " → " + (r == null ? "لا مطابقة" : r[1] + " [" + r[0] + "]"));
                     if (r == null) { Toast.makeText(this, "سمعت: «" + text + "» — لم يطابق أمرًا (" + dt + "ms)", Toast.LENGTH_LONG).show(); return; }
                     Toast.makeText(this, "سمعت: «" + text + "» ← " + r[1] + " (" + dt + "ms)", Toast.LENGTH_LONG).show();
                     tapId((String) r[0]);
@@ -340,6 +343,7 @@ public class OverlayService extends Service {
                             + ") — تحدّث بصوت أعلى أو قرّب المايك", Toast.LENGTH_LONG).show();
                     return;
                 }
+                aclog("MATCH peak=" + peak + " → " + (r == null ? "لا مطابقة" : r[1] + " [" + r[0] + "]"));
                 if (r == null) { Toast.makeText(this, "لا توجد أوامر مدرَّبة — درّبها أولًا", Toast.LENGTH_SHORT).show(); return; }
                 Toast.makeText(this, "تنفيذ: " + r[1], Toast.LENGTH_SHORT).show();
                 tapId((String) r[0]);
@@ -372,6 +376,20 @@ public class OverlayService extends Service {
         if (id == null) { Toast.makeText(this, "لم أتعرّف على أمر مكيف في: " + label, Toast.LENGTH_LONG).show(); return; }
         Toast.makeText(this, "تنفيذ: " + label, Toast.LENGTH_SHORT).show();
         tapId(id);
+    }
+
+    /** Append a diagnostic line to capture/ac_log.txt — the tester sends it so we see exactly
+     *  what was recognised and executed, instead of reading tiny toasts off a video. */
+    void aclog(String line) {
+        try {
+            File dir = getExternalFilesDir("capture");
+            if (dir != null && !dir.exists()) dir.mkdirs();
+            if (dir == null) return;
+            java.io.File f = new java.io.File(dir, "ac_log.txt");
+            try (java.io.FileWriter w = new java.io.FileWriter(f, true)) {
+                w.write(new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date()) + "  " + line + "\n");
+            }
+        } catch (Exception ignored) {}
     }
 
     private void capture() {
