@@ -132,6 +132,22 @@ public class VoiceTrainActivity extends Activity {
         wtest.setOnClickListener(v -> runWhisperTest());
         root.addView(wtest);
 
+        Button probe = new Button(this);
+        probe.setText("🔍 كشف لوحة الحرارة (من شريط النظام)");
+        probe.setTextColor(Color.WHITE); probe.setBackgroundColor(Color.rgb(70, 55, 30));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
+        plp.setMargins(0, UiTheme.dp(this,10), 0, 0); probe.setLayoutParams(plp);
+        probe.setOnClickListener(v -> {
+            ClimateAccessibilityService s = ClimateAccessibilityService.instance;
+            if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
+            Toast.makeText(this, "جارٍ لمس زرّ الحرارة والتقاط ما يظهر…", Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                final String path = s.probeNavTemp("left");
+                runOnUiThread(() -> Toast.makeText(this, path != null ? "حُفظ الكشف: windows_…" : "تعذّر الكشف", Toast.LENGTH_LONG).show());
+            }).start();
+        });
+        root.addView(probe);
+
         setContentView(sv);
     }
 

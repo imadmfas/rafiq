@@ -180,6 +180,19 @@ public class ClimateAccessibilityService extends AccessibilityService {
         } catch (Exception ex) { return null; }
     }
 
+    /** Diagnostic: tap the system nav-bar temperature button (always on screen), then capture every
+     *  window ~0.8 s later — reveals whatever popup/quick-panel appears, so we can target it. */
+    public String probeNavTemp(String side) {
+        tapByViewId("com.android.systemui:id/" + side + "_temperature_layout");
+        final String[] out = new String[1];
+        final Object lock = new Object();
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            synchronized (lock) { out[0] = captureAllWindows(); lock.notifyAll(); }
+        }, 800);
+        synchronized (lock) { try { if (out[0] == null) lock.wait(2500); } catch (InterruptedException ignored) {} }
+        return out[0];
+    }
+
     /** Package name of the active window (to know if the climate screen is in front). */
     public String activePackage() {
         AccessibilityNodeInfo root = getRootInActiveWindow();
