@@ -29,7 +29,7 @@ public final class VoiceMatcher {
     // label, climate view-id (short). One template per command, trained by the user.
     // {label, climate view-id, synonyms separated by | } — synonyms raise recognition accuracy a lot.
     public static final String[][] COMMANDS = {
-            {"شغّل أو أطفئ المكيف", "ac_key_layout_id", "شغل المكيف|شغّل المكيف|فتح المكيف|شغل التكييف|شغل التبريد|طفي المكيف|اطفئ المكيف|سكر المكيف|وقف المكيف|شغل الاي سي"},
+            {"شغّل أو أطفئ المكيف", "front_ac_power_id", "شغل المكيف|شغّل المكيف|فتح المكيف|شغل التكييف|شغل التبريد|طفي المكيف|اطفئ المكيف|سكر المكيف|وقف المكيف|شغل الاي سي"},
             {"ارفع الحرارة", "main_arrow_plus_img", "زد الحرارة|ارفع الحرارة|زيد الحرارة|رفع الحرارة|سخن|دفي|زد التدفئة"},
             {"اخفض الحرارة", "main_arrow_minus_img", "نزل الحرارة|اخفض الحرارة|قلل الحرارة|تخفيض الحرارة|برد|زد البرودة"},
             {"ارفع حرارة الراكب", "deputy_arrow_plus_img", "زد حرارة الراكب|ارفع حرارة الراكب|دفي الراكب|حرارة الراكب اكثر"},
