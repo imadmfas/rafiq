@@ -40,11 +40,11 @@ public class ClimateAccessibilityService extends AccessibilityService {
         try (java.io.FileWriter w = new java.io.FileWriter(new File(getFilesDir(), "last_key.txt"))) {
             w.write("keycode=" + k + " (" + KeyEvent.keyCodeToString(k) + ")");
         } catch (Throwable ignored) {}
-        boolean voiceKey = k == KeyEvent.KEYCODE_VOICE_ASSIST       // 231 — steering voice button
-                || k == KeyEvent.KEYCODE_HEADSETHOOK               // 79  — many wheels send this
-                || k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE          // 85
-                || k == KeyEvent.KEYCODE_SEARCH                    // 84
-                || k == 0x1000001;                                 // some BYD units use a vendor code
+        boolean voiceKey = k == 304                                // KEYCODE_AUTO_MEDIA_VOICE — this BYD's wheel voice button
+                || k == KeyEvent.KEYCODE_VOICE_ASSIST              // 231
+                || k == KeyEvent.KEYCODE_HEADSETHOOK              // 79
+                || k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE         // 85
+                || k == KeyEvent.KEYCODE_SEARCH;                  // 84
         if (!voiceKey) return false;
         long now = System.currentTimeMillis();
         if (now - lastKeyMs < 1500) return true;   // debounce repeats
