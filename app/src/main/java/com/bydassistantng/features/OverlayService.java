@@ -382,7 +382,7 @@ public class OverlayService extends Service {
      *  what was recognised and executed, instead of reading tiny toasts off a video. */
     void aclog(String line) {
         try {
-            File dir = getExternalFilesDir("capture");
+            java.io.File dir = getExternalFilesDir("capture");
             if (dir != null && !dir.exists()) dir.mkdirs();
             if (dir == null) return;
             java.io.File f = new java.io.File(dir, "ac_log.txt");
