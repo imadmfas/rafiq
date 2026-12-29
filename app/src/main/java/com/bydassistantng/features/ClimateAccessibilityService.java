@@ -200,10 +200,21 @@ public class ClimateAccessibilityService extends AccessibilityService {
     /** Text shown in the nav-bar temperature button ("OFF" or e.g. "30"). Public for feedback. */
     public String readNavTemp(String side) { return navTempText(side); }
     private String navTempText(String side) {
+        // Recursive walk across every window — the same approach captureAllWindows uses successfully.
+        // findAccessibilityNodeInfosByViewId can return empty on other-app windows, so don't rely on it.
+        String id = "com.android.systemui:id/" + side + "_temperature_text";
         for (AccessibilityNodeInfo root : allRoots()) {
-            java.util.List<AccessibilityNodeInfo> l = root.findAccessibilityNodeInfosByViewId(
-                    "com.android.systemui:id/" + side + "_temperature_text");
-            if (l != null && !l.isEmpty() && l.get(0).getText() != null) return l.get(0).getText().toString();
+            String t = findTextByViewId(root, id);
+            if (t != null) return t;
+        }
+        return null;
+    }
+    private String findTextByViewId(AccessibilityNodeInfo n, String id) {
+        if (n == null) return null;
+        if (id.equals(n.getViewIdResourceName()) && n.getText() != null) return n.getText().toString();
+        for (int i = 0; i < n.getChildCount(); i++) {
+            String r = findTextByViewId(n.getChild(i), id);
+            if (r != null) return r;
         }
         return null;
     }
