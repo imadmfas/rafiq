@@ -222,6 +222,42 @@ public class ClimateAccessibilityService extends AccessibilityService {
     /** Diagnostic (worker thread, run on Waze where nav-temp is readable): tap a series of candidate
      *  x-positions for the temperature-UP arrow and read the resulting temperature after each, to find
      *  the x that actually moves it. Writes the results to capture/ac_log.txt. */
+    /** READ-ONLY probe: is a local ADB port open on this head unit, and are direct-control classes
+     *  present? Opens a TCP socket (sends nothing) and checks class existence by reflection. Changes
+     *  nothing on the car. Writes results to capture/ac_log.txt. */
+    public String probeDirectChannel() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("# فحص قناة التحكم المباشر " + new SimpleDateFormat("HH:mm:ss", Locale.US).format(new java.util.Date()) + "\n");
+        int[] ports = {5555, 5037, 5565, 5559, 5556};
+        for (int p : ports) {
+            long t0 = System.currentTimeMillis();
+            String res;
+            java.net.Socket sock = new java.net.Socket();
+            try {
+                sock.connect(new java.net.InetSocketAddress("127.0.0.1", p), 1200);
+                res = "مفتوح (open)";
+            } catch (Exception e) {
+                res = "مغلق/لا استجابة: " + e.getClass().getSimpleName();
+            } finally { try { sock.close(); } catch (Exception ignored) {} }
+            sb.append("127.0.0.1:" + p + "  " + res + "  (" + (System.currentTimeMillis() - t0) + "ms)\n");
+        }
+        String[] classes = {
+            "android.car.Car", "android.car.hardware.property.CarPropertyManager",
+            "android.bydauto.BYDAutoManager", "com.byd.auto.BYDAutoListenerProxy",
+            "android.bydauto.aircondition.BYDAutoAirConditionManager", "com.byd.BYDAutoDevice"
+        };
+        for (String c : classes) {
+            boolean has; try { Class.forName(c); has = true; } catch (Throwable t) { has = false; }
+            sb.append("class " + c + " = " + has + "\n");
+        }
+        try {
+            File dir = getExternalFilesDir("capture");
+            if (dir != null && !dir.exists()) dir.mkdirs();
+            if (dir != null) try (FileWriter w = new FileWriter(new File(dir, "ac_log.txt"), true)) { w.write(sb.toString()); }
+        } catch (Exception ignored) {}
+        return sb.toString();
+    }
+
     public String sweepTempArrow() {
         int[] xs = {250, 262, 274, 286, 298, 310, 322, 334, 346, 358};   // fine hunt for the RAISE arrow
         int[] ys = {600};
