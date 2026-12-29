@@ -201,30 +201,45 @@ public class OverlayService extends Service {
         final boolean passenger = action.endsWith("_R");
         final String side = passenger ? "right" : "left";
         final boolean isTemp = action.startsWith("TEMP");
-        final String before = s.readNavTemp(side);
         s.tapByViewId(passenger ? NAV_TEMP_R : NAV_TEMP_L);   // summon the quick-bar over the current app
         handler.postDelayed(() -> {
-            boolean tapped;
-            switch (action) {
-                case "AC":        tapped = s.tapByViewId(AC_STATE_ID); break;
-                case "DEFROST":   tapped = s.tapByViewId(AC_DEFROST_ID); break;
-                case "TEMP_UP": case "TEMP_UP_R":   tapped = s.tapAt(TEMP_UP_X, BAR_Y); break;
-                case "TEMP_DOWN": case "TEMP_DOWN_R": tapped = s.tapAt(TEMP_DOWN_X, BAR_Y); break;
-                case "FAN_UP":    tapped = s.tapAt(FAN_UP_X, BAR_Y); break;
-                case "FAN_DOWN":  tapped = s.tapAt(FAN_DOWN_X, BAR_Y); break;
-                default: tapped = false;
-            }
-            aclog("  bar action=" + action + " tapped=" + tapped);
-            if (!tapped) { Toast.makeText(this, "تعذّر إيجاد الشريط — أعد المحاولة", Toast.LENGTH_SHORT).show(); return; }
-            if (isTemp) {
-                // Read the result so we (and the tester) can see whether the temperature actually moved.
+            // Temperature stepper and the nav-bar temperature are hidden while the AC is OFF, so a
+            // temperature command must first switch the AC on. A null reading means off/hidden.
+            if (isTemp && s.readNavTemp(side) == null) {
+                boolean on = s.tapByViewId(AC_STATE_ID);
+                aclog("  AC was off → turned on (tapped=" + on + "), retry temp");
                 handler.postDelayed(() -> {
-                    String now = s.readNavTemp(side);
-                    aclog("  temp " + side + ": " + before + " → " + now);
-                    Toast.makeText(this, "الحرارة: " + before + " ← " + now, Toast.LENGTH_LONG).show();
-                }, 500);
+                    s.tapByViewId(passenger ? NAV_TEMP_R : NAV_TEMP_L);   // re-summon with temp visible
+                    handler.postDelayed(() -> doBarTap(s, action, side), 550);
+                }, 1300);
+                return;
             }
+            doBarTap(s, action, side);
         }, 450);
+    }
+
+    private void doBarTap(final ClimateAccessibilityService s, final String action, final String side) {
+        final boolean isTemp = action.startsWith("TEMP");
+        final String before = isTemp ? s.readNavTemp(side) : null;
+        boolean tapped;
+        switch (action) {
+            case "AC":        tapped = s.tapByViewId(AC_STATE_ID); break;
+            case "DEFROST":   tapped = s.tapByViewId(AC_DEFROST_ID); break;
+            case "TEMP_UP": case "TEMP_UP_R":   tapped = s.tapAt(TEMP_UP_X, BAR_Y); break;
+            case "TEMP_DOWN": case "TEMP_DOWN_R": tapped = s.tapAt(TEMP_DOWN_X, BAR_Y); break;
+            case "FAN_UP":    tapped = s.tapAt(FAN_UP_X, BAR_Y); break;
+            case "FAN_DOWN":  tapped = s.tapAt(FAN_DOWN_X, BAR_Y); break;
+            default: tapped = false;
+        }
+        aclog("  bar action=" + action + " tapped=" + tapped);
+        if (!tapped) { Toast.makeText(this, "تعذّر إيجاد الشريط — أعد المحاولة", Toast.LENGTH_SHORT).show(); return; }
+        if (isTemp) {
+            handler.postDelayed(() -> {
+                String now = s.readNavTemp(side);
+                aclog("  temp " + side + ": " + before + " → " + now);
+                Toast.makeText(this, "الحرارة: " + before + " ← " + now, Toast.LENGTH_LONG).show();
+            }, 500);
+        }
     }
 
     /** Poll for the climate screen to come to the front (up to ~3 s), then tap; retry opening if slow. */
