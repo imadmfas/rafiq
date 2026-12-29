@@ -196,26 +196,16 @@ public class OverlayService extends Service {
         waitAndTap(s, shortId, 0);
     }
 
-    /** Execute an AC action through the system quick-bar, which overlays the current screen. */
+    /** Execute an AC action through the system quick-bar, which overlays the current screen.
+     *  Our own floating panel sits on the left, over the temperature stepper, so we hide it for the
+     *  duration of the action — otherwise a left-side (temperature) tap lands on our panel. */
     private void execViaBar(final ClimateAccessibilityService s, final String action) {
         final boolean passenger = action.endsWith("_R");
         final String side = passenger ? "right" : "left";
-        final boolean isTemp = action.startsWith("TEMP");
+        if (panel != null) panel.setVisibility(android.view.View.GONE);
         s.tapByViewId(passenger ? NAV_TEMP_R : NAV_TEMP_L);   // summon the quick-bar over the current app
-        handler.postDelayed(() -> {
-            // Temperature stepper and the nav-bar temperature are hidden while the AC is OFF, so a
-            // temperature command must first switch the AC on. A null reading means off/hidden.
-            if (isTemp && s.readNavTemp(side) == null) {
-                boolean on = s.tapByViewId(AC_STATE_ID);
-                aclog("  AC was off → turned on (tapped=" + on + "), retry temp");
-                handler.postDelayed(() -> {
-                    s.tapByViewId(passenger ? NAV_TEMP_R : NAV_TEMP_L);   // re-summon with temp visible
-                    handler.postDelayed(() -> doBarTap(s, action, side), 550);
-                }, 1300);
-                return;
-            }
-            doBarTap(s, action, side);
-        }, 450);
+        handler.postDelayed(() -> doBarTap(s, action, side), 450);
+        handler.postDelayed(() -> { if (panel != null) panel.setVisibility(android.view.View.VISIBLE); }, 1600);
     }
 
     private void doBarTap(final ClimateAccessibilityService s, final String action, final String side) {
