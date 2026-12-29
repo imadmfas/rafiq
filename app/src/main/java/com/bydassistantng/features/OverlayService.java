@@ -167,7 +167,8 @@ public class OverlayService extends Service {
     private static final String NAV_TEMP_R   = "com.android.systemui:id/right_temperature_layout";
     // Coordinates of the id-less stepper arrows inside the quick-bar (bar container y-centre ≈ 600).
     private static final int BAR_Y = 600;
-    private static final int TEMP_DOWN_X = 150, TEMP_UP_X = 390;   // left stepper  < Hi >
+    // Verified by on-car coordinate sweep: x=240 lowers the temperature; raise is just right of the value.
+    private static final int TEMP_DOWN_X = 240, TEMP_UP_X = 315;   // left stepper  < 30 >
     private static final int FAN_DOWN_X  = 890, FAN_UP_X  = 1130;  // right stepper < 3❄ >
 
     /** Map a command's old climate-app view id to a quick-bar action, or null if the bar can't do it. */
