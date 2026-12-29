@@ -223,8 +223,8 @@ public class ClimateAccessibilityService extends AccessibilityService {
      *  x-positions for the temperature-UP arrow and read the resulting temperature after each, to find
      *  the x that actually moves it. Writes the results to capture/ac_log.txt. */
     public String sweepTempArrow() {
-        int[] xs = {120, 150, 180, 210, 240, 360, 390, 420, 450, 480};
-        int[] ys = {590, 600, 610};
+        int[] xs = {250, 262, 274, 286, 298, 310, 322, 334, 346, 358};   // fine hunt for the RAISE arrow
+        int[] ys = {600};
         StringBuilder sb = new StringBuilder();
         sb.append("# فحص سهم الحرارة " + new SimpleDateFormat("HH:mm:ss", Locale.US).format(new java.util.Date()) + "\n");
         for (int y : ys) {
