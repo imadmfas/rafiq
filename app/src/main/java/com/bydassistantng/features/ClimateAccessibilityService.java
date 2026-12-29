@@ -219,6 +219,34 @@ public class ClimateAccessibilityService extends AccessibilityService {
         return null;
     }
 
+    /** Diagnostic (worker thread, run on Waze where nav-temp is readable): tap a series of candidate
+     *  x-positions for the temperature-UP arrow and read the resulting temperature after each, to find
+     *  the x that actually moves it. Writes the results to capture/ac_log.txt. */
+    public String sweepTempArrow() {
+        int[] xs = {120, 150, 180, 210, 240, 360, 390, 420, 450, 480};
+        int[] ys = {590, 600, 610};
+        StringBuilder sb = new StringBuilder();
+        sb.append("# فحص سهم الحرارة " + new SimpleDateFormat("HH:mm:ss", Locale.US).format(new java.util.Date()) + "\n");
+        for (int y : ys) {
+            for (int x : xs) {
+                tapByViewId("com.android.systemui:id/left_temperature_layout");   // summon bar
+                sleep(550);
+                String before = navTempText("left");
+                boolean t = tapAt(x, y);
+                sleep(650);
+                String after = navTempText("left");
+                sb.append("x=" + x + " y=" + y + " tapped=" + t + "  " + before + " → " + after + "\n");
+                sleep(300);
+            }
+        }
+        try {
+            File dir = getExternalFilesDir("capture");
+            if (dir != null && !dir.exists()) dir.mkdirs();
+            if (dir != null) try (FileWriter w = new FileWriter(new File(dir, "ac_log.txt"), true)) { w.write(sb.toString()); }
+        } catch (Exception ignored) {}
+        return sb.toString();
+    }
+
     /** Diagnostic (runs on a worker thread): summon the climate quick-bar, make sure the AC is ON so
      *  the temperature stepper is shown, then capture every window — reveals the temp +/- controls. */
     public String probeNavTemp(String side) {

@@ -133,17 +133,18 @@ public class VoiceTrainActivity extends Activity {
         root.addView(wtest);
 
         Button probe = new Button(this);
-        probe.setText("🔍 كشف لوحة الحرارة (من شريط النظام)");
+        probe.setText("🔍 فحص سهم الحرارة (على الخرائط)");
         probe.setTextColor(Color.WHITE); probe.setBackgroundColor(Color.rgb(70, 55, 30));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
         plp.setMargins(0, UiTheme.dp(this,10), 0, 0); probe.setLayoutParams(plp);
         probe.setOnClickListener(v -> {
             ClimateAccessibilityService s = ClimateAccessibilityService.instance;
             if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
-            Toast.makeText(this, "جارٍ لمس زرّ الحرارة والتقاط ما يظهر…", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "افتح الخرائط الآن وشغّل المكيف — يبدأ الفحص بعد 6 ثوانٍ", Toast.LENGTH_LONG).show();
             new Thread(() -> {
-                final String path = s.probeNavTemp("left");
-                runOnUiThread(() -> Toast.makeText(this, path != null ? "حُفظ الكشف: windows_…" : "تعذّر الكشف", Toast.LENGTH_LONG).show());
+                try { Thread.sleep(6000); } catch (InterruptedException ignored) {}
+                s.sweepTempArrow();
+                runOnUiThread(() -> Toast.makeText(this, "انتهى الفحص — أرسل ac_log.txt", Toast.LENGTH_LONG).show());
             }).start();
         });
         root.addView(probe);
