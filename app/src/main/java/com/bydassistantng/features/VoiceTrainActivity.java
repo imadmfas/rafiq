@@ -133,17 +133,18 @@ public class VoiceTrainActivity extends Activity {
         root.addView(wtest);
 
         Button probe = new Button(this);
-        probe.setText("🔎 فحص قناة التحكم المباشر (قراءة فقط)");
-        probe.setTextColor(Color.WHITE); probe.setBackgroundColor(Color.rgb(30, 55, 70));
+        probe.setText("🔍 فحص سهم رفع الحرارة (على الخرائط)");
+        probe.setTextColor(Color.WHITE); probe.setBackgroundColor(Color.rgb(70, 55, 30));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
         plp.setMargins(0, UiTheme.dp(this,10), 0, 0); probe.setLayoutParams(plp);
         probe.setOnClickListener(v -> {
             ClimateAccessibilityService s = ClimateAccessibilityService.instance;
             if (s == null) { Toast.makeText(this, "فعّل خدمة الوصول أولًا", Toast.LENGTH_LONG).show(); return; }
-            Toast.makeText(this, "جارٍ الفحص (لا يغيّر شيئًا)…", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "اخفض الحرارة لرقم متوسط، افتح الخرائط الآن — يبدأ بعد 6 ثوانٍ", Toast.LENGTH_LONG).show();
             new Thread(() -> {
-                s.probeDirectChannel();
-                runOnUiThread(() -> Toast.makeText(this, "انتهى — أرسل ac_log.txt", Toast.LENGTH_LONG).show());
+                try { Thread.sleep(6000); } catch (InterruptedException ignored) {}
+                s.sweepTempArrow();
+                runOnUiThread(() -> Toast.makeText(this, "انتهى الفحص — أرسل ac_log.txt", Toast.LENGTH_LONG).show());
             }).start();
         });
         root.addView(probe);

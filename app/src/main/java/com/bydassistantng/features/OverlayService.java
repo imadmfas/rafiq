@@ -59,6 +59,11 @@ public class OverlayService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         startForegroundSafe();
+        // One-time migration: move everyone to the Whisper engine (the fast matcher misrecognised too much).
+        android.content.SharedPreferences sp = getSharedPreferences("byd", MODE_PRIVATE);
+        if (!sp.getBoolean("engine_reset_v46", false)) {
+            sp.edit().putString("voice_engine", "whisper").putBoolean("engine_reset_v46", true).apply();
+        }
         if (panel == null) showPanel();
         if (!whisperWarmed && useWhisper(this)) {
             whisperWarmed = true;
