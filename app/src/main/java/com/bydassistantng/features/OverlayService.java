@@ -181,10 +181,7 @@ public class OverlayService extends Service {
     private String barAction(String shortId) {
         switch (shortId) {
             case "front_ac_power_id": return "AC";
-            case "main_arrow_plus_img": return "TEMP_UP";
-            case "main_arrow_minus_img": return "TEMP_DOWN";
-            case "deputy_arrow_plus_img": return "TEMP_UP_R";
-            case "deputy_arrow_minus_img": return "TEMP_DOWN_R";
+            // الحرارة: تُمرَّر إلى الأزرار الحقيقية في الواجهة الكاملة (main_arrow_plus_img/minus) عبر tapByViewId — أدقّ من منزلق الشريط المنبثق
             case "wind_max_id": return "FAN_UP";
             case "wind_min_id": return "FAN_DOWN";
             case "front_defrost_id": case "rear_defrost_id": return "DEFROST";
