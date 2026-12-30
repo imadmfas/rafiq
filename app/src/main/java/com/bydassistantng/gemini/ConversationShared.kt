@@ -3,6 +3,7 @@ package com.bydassistantng.gemini
 import android.content.Context
 import com.bydassistantng.R
 import com.bydassistantng.apps.AppLauncherTool
+import com.bydassistantng.features.ClimateTapFallback
 import com.bydassistantng.apps.CloseAppTool
 import com.bydassistantng.audio.PlaySoundOutsideTool
 import com.bydassistantng.audio.SoundEffect
@@ -243,8 +244,21 @@ object VehicleFunctionDispatcher {
                 }
             }
         }
-        AppLogger.log(TAG, "dispatch ${command.id}(value=$rawValue -> $resolvedValue) -> $result")
-        return result.toResponseJson()
+        // When the car refuses an A/C command at the permission level (locked DiLink platforms answer
+        // SECURITY_DENIED), fall back to operating the car's own climate screen by tapping its buttons,
+        // the way SmartBYD does on these cars. Only for the climate family, only after a real denial.
+        val delivered = if (
+            result is VehicleDispatchResult.Failure &&
+            result.error == VehicleDispatchError.SECURITY_DENIED &&
+            functionCall.name == "ac" &&
+            ClimateTapFallback.run(context, setting, rawValue)
+        ) VehicleDispatchResult.Success() else result
+        AppLogger.log(
+            TAG,
+            "dispatch ${command.id}(value=$rawValue -> $resolvedValue) -> $delivered" +
+                if (delivered !== result) " [via climate screen]" else "",
+        )
+        return delivered.toResponseJson()
     }
 
     /** Reading the car's sensors is gated by the same switch as control: the helper is the same ADB-shell power. */

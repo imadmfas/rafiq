@@ -32,28 +32,18 @@ public class ClimateAccessibilityService extends AccessibilityService {
 
     private long lastKeyMs;
 
-    /** Capture the steering-wheel voice/mic key and start the AC voice command, like SmartBYD. */
-    @Override public boolean onKeyEvent(KeyEvent event) {
-        if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-        int k = event.getKeyCode();
-        // Diagnostic: remember the last hardware key we saw, so we can learn the steering button's code.
-        try (java.io.FileWriter w = new java.io.FileWriter(new File(getFilesDir(), "last_key.txt"))) {
-            w.write("keycode=" + k + " (" + KeyEvent.keyCodeToString(k) + ")");
-        } catch (Throwable ignored) {}
-        boolean voiceKey = k == 304                                // KEYCODE_AUTO_MEDIA_VOICE — this BYD's wheel voice button
-                || k == KeyEvent.KEYCODE_VOICE_ASSIST              // 231
-                || k == KeyEvent.KEYCODE_HEADSETHOOK              // 79
-                || k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE         // 85
-                || k == KeyEvent.KEYCODE_SEARCH;                  // 84
-        if (!voiceKey) return false;
-        long now = System.currentTimeMillis();
-        if (now - lastKeyMs < 1500) return true;   // debounce repeats
-        lastKeyMs = now;
-        try {
-            Intent i = new Intent(this, OverlayService.class).setAction(OverlayService.ACTION_VOICE_NOW);
-            startService(i);
-        } catch (Throwable ignored) {}
-        return true;  // consume so the system assistant doesn't also open
+    // The steering-wheel key is owned by the Kotlin WheelKeyService. This service must NOT also
+    // consume it, or the button would fire twice. It now only executes taps on the climate UI
+    // (tapByViewId / isSelected), used as the fallback when the car denies the direct AC command.
+    @Override public boolean onKeyEvent(KeyEvent event) { return false; }
+
+    /** True if the node with this view id reports itself selected (e.g. the AC power button when the AC is on). */
+    public boolean isSelected(String viewId) {
+        for (AccessibilityNodeInfo root : allRoots()) {
+            java.util.List<AccessibilityNodeInfo> list = root.findAccessibilityNodeInfosByViewId(viewId);
+            if (list != null && !list.isEmpty()) return list.get(0).isSelected();
+        }
+        return false;
     }
 
     /** Dump the active window's interactive node tree to a file, for mapping the climate controls. */
