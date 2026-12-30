@@ -60,19 +60,24 @@ public class VoiceTrainActivity extends Activity {
         header.setText("المدرَّب: " + VoiceMatcher.trainedCount(this) + " من " + VoiceMatcher.COMMANDS.length);
         root.addView(header);
 
-        // Engine switch: Whisper (real STT, no training needed) vs the fast trained matcher.
+        // Engine switch cycles: Android speech recogniser → Whisper → fast matcher.
         final android.content.SharedPreferences sp = getSharedPreferences("byd", MODE_PRIVATE);
         final Button engine = new Button(this);
         engine.setTextColor(Color.WHITE);
         final Runnable paint = () -> {
-            boolean w = !"match".equals(sp.getString("voice_engine", "whisper"));
-            engine.setText(w ? "المحرّك: Whisper (تعرّف ذكي) — اضغط للتبديل" : "المحرّك: مطابقة سريعة (تحتاج تدريبًا) — اضغط للتبديل");
-            engine.setBackgroundColor(w ? Color.rgb(40, 70, 60) : Color.rgb(58, 46, 90));
+            String e = sp.getString("voice_engine", "speech");
+            String label; int col;
+            if ("match".equals(e)) { label = "المحرّك: مطابقة سريعة (تحتاج تدريبًا)"; col = Color.rgb(58, 46, 90); }
+            else if ("whisper".equals(e)) { label = "المحرّك: Whisper (بطيء على هذه السيارة)"; col = Color.rgb(70, 55, 30); }
+            else { label = "المحرّك: تعرّف أندرويد (سريع، مُوصى به)"; col = Color.rgb(30, 70, 55); }
+            engine.setText(label + " — اضغط للتبديل");
+            engine.setBackgroundColor(col);
         };
         paint.run();
         engine.setOnClickListener(v -> {
-            boolean w = !"match".equals(sp.getString("voice_engine", "whisper"));
-            sp.edit().putString("voice_engine", w ? "match" : "whisper").apply();
+            String e = sp.getString("voice_engine", "speech");
+            String next = "speech".equals(e) ? "whisper" : "whisper".equals(e) ? "match" : "speech";
+            sp.edit().putString("voice_engine", next).apply();
             paint.run();
         });
         root.addView(engine);

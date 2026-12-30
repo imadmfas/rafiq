@@ -59,13 +59,14 @@ public class OverlayService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         startForegroundSafe();
-        // One-time migration: move everyone to the Whisper engine (the fast matcher misrecognised too much).
+        // Whisper proved unusable on DiLink 2 (40–97 s per command, looping hallucinations), so move
+        // everyone to Android's built-in SpeechRecognizer — the fast path SmartBYD itself uses.
         android.content.SharedPreferences sp = getSharedPreferences("byd", MODE_PRIVATE);
-        if (!sp.getBoolean("engine_reset_v46", false)) {
-            sp.edit().putString("voice_engine", "whisper").putBoolean("engine_reset_v46", true).apply();
+        if (!sp.getBoolean("engine_reset_v47", false)) {
+            sp.edit().putString("voice_engine", "speech").putBoolean("engine_reset_v47", true).apply();
         }
         if (panel == null) showPanel();
-        if (!whisperWarmed && useWhisper(this)) {
+        if (!whisperWarmed && "whisper".equals(sp.getString("voice_engine", "speech"))) {
             whisperWarmed = true;
             new Thread(() -> { WhisperStt.installCrash(this); WhisperStt.ensureLoaded(this); }).start();
         }
@@ -202,6 +203,62 @@ public class OverlayService extends Service {
         waitAndTap(s, shortId, 0);
     }
 
+    /** Recognise one command with Android's built-in SpeechRecognizer (what SmartBYD uses): fast,
+     *  handles Iraqi Arabic, works offline when the language pack is present. Runs on the main thread. */
+    private void startVoiceSpeech() {
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+            aclog("SPEECH غير متاح على هذه السيارة");
+            Toast.makeText(this, "تعرّف أندرويد غير متاح هنا — بدّل المحرّك من الإعدادات", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final android.speech.SpeechRecognizer sr = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+        final long t0 = System.currentTimeMillis();
+        android.content.Intent i = new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar");
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        sr.setRecognitionListener(new android.speech.RecognitionListener() {
+            public void onResults(android.os.Bundle b) {
+                finishSpeech(sr, b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION), System.currentTimeMillis() - t0);
+            }
+            public void onError(int e) {
+                aclog("SPEECH error=" + e + " dt=" + (System.currentTimeMillis() - t0));
+                Toast.makeText(OverlayService.this, "لم أسمع بوضوح (خطأ " + e + ")", Toast.LENGTH_SHORT).show();
+                try { sr.destroy(); } catch (Exception ignored) {}
+            }
+            public void onReadyForSpeech(android.os.Bundle p) {}
+            public void onBeginningOfSpeech() {}
+            public void onRmsChanged(float v) {}
+            public void onBufferReceived(byte[] x) {}
+            public void onEndOfSpeech() {}
+            public void onPartialResults(android.os.Bundle p) {}
+            public void onEvent(int t, android.os.Bundle p) {}
+        });
+        Toast.makeText(this, "🎤 قل الأمر الآن…", Toast.LENGTH_SHORT).show();
+        try { sr.startListening(i); } catch (Exception ex) {
+            aclog("SPEECH startListening فشل: " + ex);
+            Toast.makeText(this, "تعذّر بدء التعرّف", Toast.LENGTH_SHORT).show(); try { sr.destroy(); } catch (Exception ignored) {}
+        }
+    }
+
+    private void finishSpeech(android.speech.SpeechRecognizer sr, java.util.ArrayList<String> hits, long dt) {
+        Object[] r = null; String heard = "";
+        if (hits != null) for (String h : hits) {
+            if (heard.isEmpty()) heard = h;
+            Object[] m = WhisperStt.matchCommand(h);
+            if (m != null) { r = m; heard = h; break; }
+        }
+        aclog("SPEECH سمع=\"" + heard + "\" dt=" + dt + " → " + (r == null ? "لا مطابقة" : r[1] + " [" + r[0] + "]"));
+        if (r == null) {
+            Toast.makeText(this, "سمعت: «" + heard + "» — لم يطابق أمرًا (" + dt + "ms)", Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, "سمعت: «" + heard + "» ← " + r[1] + " (" + dt + "ms)", Toast.LENGTH_LONG).show();
+            tapId((String) r[0]);
+        }
+        try { sr.destroy(); } catch (Exception ignored) {}
+    }
+
     /** Execute an AC action through the system quick-bar, which overlays the current screen.
      *  Our own floating panel sits on the left, over the temperature stepper, so we hide it for the
      *  duration of the action — otherwise a left-side (temperature) tap lands on our panel. */
@@ -320,11 +377,10 @@ public class OverlayService extends Service {
     }
 
     private void startVoiceOffline() {
-        // Bring the car's climate screen to the front now, so it's ready by the time we tap.
-        ClimateAccessibilityService s0 = ClimateAccessibilityService.instance;
-        String pkg0 = s0 != null ? s0.activePackage() : null;
-        if (pkg0 == null || !pkg0.contains("airconditioning")) openClimate();
-        final boolean whisper = useWhisper(this);
+        // Android's built-in recogniser (fast, Iraqi Arabic, like SmartBYD) is the default engine.
+        String engine = getSharedPreferences("byd", MODE_PRIVATE).getString("voice_engine", "speech");
+        if ("speech".equals(engine)) { startVoiceSpeech(); return; }
+        final boolean whisper = "whisper".equals(engine);
         Toast.makeText(this, "🎤 قل الأمر الآن…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             short[] pcm = VoiceMatcher.record(this, whisper ? 2200 : 1600);
