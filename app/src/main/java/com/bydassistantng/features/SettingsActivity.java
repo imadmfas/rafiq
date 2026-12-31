@@ -122,7 +122,7 @@ public class SettingsActivity extends Activity {
         content.addView(switchRow("تبديل تلقائي ليلي/نهاري", UiTheme.autoTheme(this), (v, on) -> { UiTheme.setAutoTheme(this, on); render(); }));
 
         TextView about = new TextView(this);
-        about.setText("بي واي دي الموصل بلس\nلانشر ومزايا لشاشة سيارة BYD DiLink.\nتطوير: البروفيسور عماد محمد.");
+        about.setText("عماد بي واي دي\nلانشر ومزايا لشاشة سيارة BYD DiLink.\nتطوير: البروفيسور عماد محمد.");
         about.setTextColor(white()); about.setTextSize(15);
         about.setBackground(UiTheme.tileBg(this, 0xFF2E3A4A));
         int m = UiTheme.dp(this,14); about.setPadding(m,m,m,m);

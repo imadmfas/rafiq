@@ -464,7 +464,7 @@ fun voiceAssistantSystemPrompt(
         " Music may be playing in the car. Sung words and other music are not the driver speaking to you: ignore them, and " +
             "answer only when a person speaks to you."
     } else ""
-    // BYD Mosul Plus: owners said the assistant only ran commands and refused general questions. Allow them explicitly.
+    // Imad BYD: owners said the assistant only ran commands and refused general questions. Allow them explicitly.
     val knowledgeInstruction = " You are also a knowledgeable general assistant: when the user asks something that is not a " +
         "car command (facts, explanations, history, science, religion, language, health basics, travel, calculations, advice, " +
         "how something in the car works), answer from your own knowledge, clearly and correctly, in as many spoken sentences as " +

@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "BYDAssistantNG"
 include(":app")
+include(":phone")

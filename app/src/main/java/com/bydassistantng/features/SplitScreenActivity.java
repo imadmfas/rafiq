@@ -161,7 +161,7 @@ public class SplitScreenActivity extends Activity implements LocationListener {
                 int hour = c.get(Calendar.HOUR_OF_DAY);
                 paneTitle[i].setText(hour<12?"صباح الخير":hour<18?"طاب يومك":"مساء الخير");
                 paneBig[i].setTextSize(30);
-                paneBig[i].setText("بي واي دي الموصل");
+                paneBig[i].setText("عماد بي واي دي");
                 paneSub[i].setText(new SimpleDateFormat("hh:mm a", new Locale("ar")).format(new Date()));
         }
     }

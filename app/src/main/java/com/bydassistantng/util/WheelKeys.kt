@@ -210,7 +210,7 @@ object WheelKeys {
     }
 
     /** Whether this head unit is a DiLink 3.0 one, by its own name (see [isDiLink30]). */
-    // BYD Mosul Plus: the state that keeps the wheel-button service from binding is Android 10's own, and older DiLink
+    // Imad BYD: the state that keeps the wheel-button service from binding is Android 10's own, and older DiLink
     // units (2.x and 3.x) run Android 10 or lower, so every such unit takes the same fallback. It still acts only when
     // the service is not bound after the nudge, at most once in 10 minutes, and never while a screen of ours is showing.
     private fun isDiLink30Unit(): Boolean =

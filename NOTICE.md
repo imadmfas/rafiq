@@ -74,3 +74,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Woman's voice: `ar_JO-SA_dii-high` (OpenVoiceOS / TigreGotico, https://huggingface.co/OpenVoiceOS/phoonnx_ar-SA_dii_espeak), licensed
   CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/): it may be passed on with this notice, but **not used
   commercially**. Leave `app/src/main/assets/offline/tts-female` out of anything that is sold.
+
+## The phone app
+
+- Reads the car's QR code with [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded) (Apache-2.0).
+- The letter of the icons is drawn from the Cairo typeface (SIL Open Font License 1.1).
+- Over the internet, the car and the phone meet at public MQTT relays (broker.emqx.io, broker.hivemq.com). Every message is sealed with the
+  car's own key (AES-256-GCM), which only its QR code carries; the relays see neither what is said nor whose car it is.

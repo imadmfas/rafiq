@@ -108,6 +108,35 @@ class LocalAssistant @Inject constructor(
         say("$hello. ${timeText()}$outside", onStatus)
     }
 
+    /** Reads [text] out in the car (a message from the owner's phone). */
+    suspend fun speak(text: String) {
+        val focus = Focus()
+        focus.take()
+        try { speech.say(text) } finally { focus.release() }
+    }
+
+    /**
+     * Carries out a written order (from the owner's phone) without speaking. [refusal] is asked for every part first, with the function's
+     * name, and says why not. @return whether anything was understood and done, and what to answer.
+     */
+    suspend fun order(text: String, refusal: suspend (String) -> String?): Pair<Boolean, String> {
+        val commands = CommandParser.parse(text).ifEmpty { CommandParser.nearest(text)?.let { CommandParser.parse(it) }.orEmpty() }
+            .filter { it.kind != CommandParser.Kind.END }
+        AppLogger.log(TAG, "order \"$text\": $commands")
+        if (commands.isEmpty()) return false to "لم أفهم الأمر"
+        VehicleFunctionDispatcher.newUserTurn()
+        val answers = commands.mapNotNull { c ->
+            val function = when (c.kind) {
+                CommandParser.Kind.CALL -> c.name
+                CommandParser.Kind.APP -> "app"
+                CommandParser.Kind.DRIVE_MODE -> "drive_mode"
+                else -> ""
+            }
+            refusal(function) ?: carryOut(c) {}
+        }.filter { it.isNotBlank() }.distinct()
+        return true to answers.joinToString("، ").ifEmpty { "تم" }
+    }
+
     @Synchronized
     private fun run(onStatus: suspend (TurnStatus) -> Unit, work: suspend () -> Unit) {
         if (active) return

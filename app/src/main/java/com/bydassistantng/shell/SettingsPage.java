@@ -230,7 +230,7 @@ public class SettingsPage implements Page {
         card(Ui.block(a, "🏠", "طريقة العرض", "واجهة التطبيق رئيسية، أو تفتح عند تشغيل السيارة، أو تبقى شاشة BYD ويعمل التطبيق في الخلفية",
                         Ui.segmented(a, "display_mode", "open_on_start", new String[]{"launcher", "open_on_start", "byd"},
                                 new String[]{"الواجهة الرئيسية", "الفتح عند التشغيل", "شاشة BYD"}, this::applyDisplayMode)),
-                Ui.navRow(a, "🏡", "المشغّل الافتراضي", "اختر «بي واي دي الموصل بلس» شاشةً رئيسية من إعدادات النظام", () -> {
+                Ui.navRow(a, "🏡", "المشغّل الافتراضي", "اختر «عماد بي واي دي» شاشةً رئيسية من إعدادات النظام", () -> {
                     applyDisplayMode();
                     openIntent(new Intent(Settings.ACTION_HOME_SETTINGS));
                 }),
@@ -471,8 +471,7 @@ public class SettingsPage implements Page {
         body.addView(Ui.section(a, "صوت الترحيب"));
         card(Ui.block(a, "👋", "صوت الترحيب", "لحن قصير عند فتح التطبيق",
                         Ui.segmented(a, "welcome_sound", "first_of_day", new String[]{"off", "every_start", "first_of_day"},
-                                new String[]{"متوقف", "كل تشغيل للسيارة", "أول تشغيل في اليوم"}, null)),
-                Ui.switchRow(a, "🖼️", "شاشة الترحيب", "شعار التطبيق لحظة عند الفتح", "welcome_screen", true, null));
+                                new String[]{"متوقف", "كل تشغيل للسيارة", "أول تشغيل في اليوم"}, null)));
 
         body.addView(Ui.section(a, "التدريب والأوامر"));
         card(Ui.navRow(a, "🎙️", "تدريب الصوت وكلمة التنبيه", "صفحة «الصوت» في الشريط السفلي", () -> a.show(1)));
@@ -554,9 +553,9 @@ public class SettingsPage implements Page {
                 () -> openIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/imadmfas/rafiq/releases")))));
 
         body.addView(Ui.section(a, "التحكم من الهاتف"));
-        card(Ui.switchRow(a, "📶", "السماح للهواتف بالتحكم بالسيارة عبر الواي فاي", "اجعل السيارة نقطة اتصال لهاتفك، فقط الهواتف المقترنة برمز يمكنها إرسال الأوامر",
+        card(Ui.switchRow(a, "📶", "السماح لتطبيق الهاتف بالتحكم", "عبر الواي فاي نفسه أو عبر الإنترنت، للهواتف التي مسحت رمز سيارتك فقط",
                         "phone_control", false, () -> PhoneLink.sync(a)),
-                Ui.navRow(a, "🔗", "ربط هاتف", "رمز QR يفتح لوحة التحكم في متصفح الهاتف", () -> open(PhoneLinkActivity.class)),
+                Ui.navRow(a, "🔗", "ربط هاتف", "رمز QR الخاص بسيارتك، يمسحه تطبيق الهاتف لإضافتها", () -> open(PhoneLinkActivity.class)),
                 Ui.switchRow(a, "📷", "كاميرا السيارة على الهاتف", "عند فتح شاشة الكاميرا يعرضها الهاتف المقترن مباشرة", "phone_camera", false, null),
                 Ui.switchRow(a, "🎥", "تسجيلات السيارة على الهاتف", "يتصفح الهاتف المقترن تسجيلات مسجّل الطريق ويحفظها", "phone_recordings", false, null));
 
@@ -623,7 +622,7 @@ public class SettingsPage implements Page {
         String ver;
         try { ver = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (Exception e) { ver = "?"; }
         CarData.Snapshot s = ShellActivity.latest;
-        String info = "BYD Mosul Plus " + ver + "\nModel: " + Build.MODEL + "\nAndroid: " + Build.VERSION.RELEASE
+        String info = "Imad BYD " + ver + "\nModel: " + Build.MODEL + "\nAndroid: " + Build.VERSION.RELEASE
                 + "\nDisplay: " + Build.DISPLAY + "\nCar data: " + (s != null && CarData.anyLive(s) ? "yes" : "no")
                 + "\nMic: " + (a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
                 + "\nOverlay: " + (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(a));

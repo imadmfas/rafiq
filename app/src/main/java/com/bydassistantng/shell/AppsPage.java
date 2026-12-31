@@ -169,7 +169,7 @@ public class AppsPage implements Page {
     private void build() {
         body.removeAllViews();
         body.addView(Ui.text(a, "التطبيقات", 22, Ui.TEXT, true));
-        body.addView(Ui.section(a, "بي واي دي الموصل بلس"));
+        body.addView(Ui.section(a, "عماد بي واي دي"));
         body.addView(grid(mainApps(a)));
 
         // quick cards: Waze and the warning-lights guide
@@ -178,6 +178,9 @@ public class AppsPage implements Page {
             quick.addView(Ui.navRow(a, "🧭", "Waze", "اضغط لفتح الملاحة", () -> new Entry("Waze", "", null, null, "com.waze", null).open(a)));
             quick.addView(Ui.divider(a));
         }
+        quick.addView(Ui.navRow(a, "📱", "ربط هاتف", "رمز QR يضيف سيارتك إلى تطبيق الهاتف",
+                () -> a.startActivity(new Intent(a, PhoneLinkActivity.class))));
+        quick.addView(Ui.divider(a));
         quick.addView(Ui.navRow(a, "⚠️", "أضواء لوحة العدادات", "معنى كل ضوء تحذير وماذا تفعل",
                 () -> a.startActivity(new Intent(a, WarningLightsActivity.class))));
         Ui.addCard(body, quick);

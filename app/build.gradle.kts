@@ -19,7 +19,7 @@ val sourceUrl: String = if (updateRepo.isBlank()) "" else "https://github.com/$u
 
 // The version of the next release: raise it (major.minor.patch, each 0-99) before publishing a new stable build.
 // Betas of that version are numbered automatically (1.1.0-beta.1, 1.1.0-beta.2, ...) and sort below it.
-val appVersionName = "1.9.1"
+val appVersionName = "6.0.0"
 
 // versionCode is computed from the version, so a newer version always has a higher code and Android never
 // refuses an update as a downgrade. AppVersion.code in the app uses the same formula (a unit test guards it).
@@ -165,6 +165,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // The encrypted link with the phone app, shared with :phone.
+    sourceSets.getByName("main").java.directories.add("../link/src")
     installation {
         // A plain install over ADB also puts the app into the car's second Android user (999), where its copy asks the car
         // to allow a new ADB key at every boot (see AppUser). Install for the main user only.

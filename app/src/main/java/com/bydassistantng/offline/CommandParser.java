@@ -55,7 +55,7 @@ public final class CommandParser {
         app("متصفح|كروم", "Chrome", "Browser", "المتصفح"); app("نتفلكس|نتفليكس", "Netflix"); app("تيك توك|تيكتوك", "TikTok");
         app("انستغرام|انستكرام|انستا", "Instagram"); app("فيسبوك|فيس بوك|فيس", "Facebook"); app("شاهد", "Shahid"); app("انغامي", "Anghami");
         app("بلوتوث", "Bluetooth"); app("متجر", "Play Store", "App Store"); app("قران|قرءان", "Quran", "القرآن"); app("معرض|صور", "Gallery", "المعرض");
-        app("بي واي دي الموصل|الموصل بلس|واجهه|واجهتنا", "بي واي دي الموصل بلس");
+        app("عماد بي واي دي|بي واي دي عماد|بي واي دي الموصل|الموصل بلس|واجهه|واجهتنا", "عماد بي واي دي");
     }
 
     private static final String[][] COLORS = {

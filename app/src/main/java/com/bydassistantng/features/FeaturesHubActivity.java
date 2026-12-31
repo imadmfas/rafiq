@@ -94,7 +94,7 @@ public class FeaturesHubActivity extends Activity {
         sv.addView(root);
 
         TextView title = new TextView(this);
-        title.setText("بي واي دي الموصل بلس");
+        title.setText("عماد بي واي دي");
         title.setTextSize(24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(titleColor);

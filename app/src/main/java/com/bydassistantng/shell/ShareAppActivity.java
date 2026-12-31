@@ -15,7 +15,7 @@ public class ShareAppActivity extends ShellScreen {
 
     @Override
     protected void fill(LinearLayout body) {
-        body.addView(Ui.text(this, "امسح الرمز بكاميرا الهاتف لفتح صفحة تنزيل «بي واي دي الموصل بلس».", 14, Ui.MUTED, false));
+        body.addView(Ui.text(this, "امسح الرمز بكاميرا الهاتف لفتح صفحة تنزيل «عماد بي واي دي».", 14, Ui.MUTED, false));
         Bitmap qr = Qr.make(LINK, 600);
         if (qr != null) {
             ImageView iv = new ImageView(this);
@@ -32,7 +32,7 @@ public class ShareAppActivity extends ShellScreen {
         LinearLayout card = Ui.card(this);
         card.addView(Ui.navRow(this, "🔗", "مشاركة الرابط", LINK, () -> {
             Intent s = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, "تطبيق بي واي دي الموصل بلس لشاشات BYD: " + LINK);
+                    .putExtra(Intent.EXTRA_TEXT, "تطبيق عماد بي واي دي لشاشات BYD: " + LINK);
             startActivity(Intent.createChooser(s, "مشاركة"));
         }));
         Ui.addCard(body, card);

@@ -38,7 +38,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * التحكم من الهاتف — a small web server on the car's Wi-Fi (port 8765). A phone that scanned the
+ * التحكم من الهاتف — keeps {@link PhoneHost} (the phone app's other end) running and, when the owner switches the browser page on, a small web server on the car's Wi-Fi (port 8765). A phone that scanned the
  * pairing QR (which carries a secret token) opens a control page in its browser: live speed and
  * battery, media keys, drive mode, and — if allowed — the dash-cam recordings. Requests without the
  * token are refused. It runs only while "phone control" is switched on.
@@ -103,9 +103,10 @@ public class PhoneLink extends Service {
                     .createNotificationChannel(new NotificationChannel(ch, "التحكم من الهاتف", NotificationManager.IMPORTANCE_MIN));
         }
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, ch) : new Notification.Builder(this);
-        b.setContentTitle("التحكم من الهاتف يعمل").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth);
+        b.setContentTitle("تطبيق الهاتف مرتبط بالسيارة").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth);
         try { startForeground(53, b.build()); } catch (Exception ignored) { }
-        if (!running) start();
+        PhoneHost.start(this);
+        if (!running && Ui.prefs(this).getBoolean("phone_browser", false)) start();
         return START_STICKY;
     }
 
@@ -126,6 +127,7 @@ public class PhoneLink extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        PhoneHost.stop(this);
         running = false;
         try { if (server != null) server.close(); } catch (Exception ignored) { }
     }
@@ -262,13 +264,13 @@ public class PhoneLink extends Service {
 
     private static String page(String t) {
         return "<!doctype html><html lang=ar dir=rtl><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-                + "<title>بي واي دي الموصل بلس</title><style>"
+                + "<title>عماد بي واي دي</title><style>"
                 + "body{margin:0;font-family:system-ui,sans-serif;background:#0b1222;color:#f1f5f9;padding:16px}"
                 + "h1{font-size:20px;margin:0 0 12px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}"
                 + ".t{background:#16213a;border-radius:14px;padding:12px;text-align:center}.t b{display:block;font-size:26px;margin-top:4px}"
                 + "button{background:#3b7bff;color:#fff;border:0;border-radius:12px;padding:16px 0;font-size:17px;font-weight:700;width:100%}"
                 + ".s{color:#94a3b8;font-size:13px;margin:16px 0 8px}#msg{color:#22c55e;min-height:20px}a{color:#7aa7ff}li{margin:6px 0}</style></head><body>"
-                + "<h1>بي واي دي الموصل بلس</h1><div class=g><div class=t>السرعة<b id=sp>—</b></div><div class=t>البطارية<b id=so>—</b></div><div class=t>المدى<b id=ra>—</b></div></div>"
+                + "<h1>عماد بي واي دي</h1><div class=g><div class=t>السرعة<b id=sp>—</b></div><div class=t>البطارية<b id=so>—</b></div><div class=t>المدى<b id=ra>—</b></div></div>"
                 + "<div class=s>الموسيقى</div><div class=g><button onclick=c('prev')>⏮</button><button onclick=c('play')>⏯</button><button onclick=c('next')>⏭</button>"
                 + "<button onclick=c('voldown')>🔉</button><button onclick=c('assistant')>🎙</button><button onclick=c('volup')>🔊</button></div>"
                 + "<div class=s>وضع القيادة</div><div class=g><button style='background:#16a34a' onclick=c('eco')>ECO</button><button onclick=c('normal')>NORMAL</button><button style='background:#dc2626' onclick=c('sport')>SPORT</button></div>"

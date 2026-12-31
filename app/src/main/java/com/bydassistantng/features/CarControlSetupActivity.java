@@ -56,7 +56,7 @@ public class CarControlSetupActivity extends Activity {
                     catch (Exception e) { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); }
                 });
 
-        step(root, "٢) خدمة التحكّم بالمكيف (Accessibility)", "فعّل «بي واي دي الموصل بلس» من قائمة إمكانية الوصول.", access,
+        step(root, "٢) خدمة التحكّم بالمكيف (Accessibility)", "فعّل «عماد بي واي دي» من قائمة إمكانية الوصول.", access,
                 "فتح الإعدادات", v -> {
                     try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
                     catch (Exception e) { Toast.makeText(this, "افتح: الإعدادات ← إمكانية الوصول", Toast.LENGTH_LONG).show(); }
