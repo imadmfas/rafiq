@@ -2,7 +2,7 @@ name: phone-app-on-an-emulator
 on:
   push:
     branches: [unified]
-    paths: ['phone/**', 'link/**', 'tools/phone_test/**', '.github/workflows/phone-test.yml']
+    paths: ['phone/**', 'link/**', 'tools/phone_test/run.sh', 'tools/phone_test/FakeCar.java', '.github/workflows/phone-test.yml']
   workflow_dispatch:
 jobs:
   try:

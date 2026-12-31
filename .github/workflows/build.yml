@@ -2,6 +2,7 @@ name: build-byd-mosul-plus
 on:
   push:
     branches: [unified, main]
+    paths-ignore: ["tools/phone_test/**", ".github/workflows/both-test.yml"]
   workflow_dispatch:
 jobs:
   build:

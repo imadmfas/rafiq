@@ -1,8 +1,9 @@
 name: both-apps-on-an-emulator
 on:
-  workflow_dispatch:
-    inputs:
-      build: { description: 'run id of build-byd-mosul-plus', required: true }
+  # Started by a change to the number of the build it is to try (the run id of build-byd-mosul-plus).
+  push:
+    branches: [unified]
+    paths: ['tools/phone_test/build.txt']
 permissions: { contents: read, actions: read }
 jobs:
   try:
@@ -11,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh run download ${{ inputs.build }} -n imad-byd-apks -D apks
+          gh run download "$(cat tools/phone_test/build.txt)" -n imad-byd-apks -D apks
           cp $(find apks -name '*debug*.apk') car.apk; cp $(find apks -name 'phone-release.apk') phone.apk
           pip install -q opencv-python-headless
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
