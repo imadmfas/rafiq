@@ -36,7 +36,7 @@ jobs:
       - name: Fetch the offline speech library, model and voice
         run: bash tools/fetch_offline_speech.sh
       - name: Check the climate screen and the assistant's instructions
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --tests '*ClimateScreenTest' --tests '*AssistantSetupTest' --tests '*NearNamesTest' --tests '*CarDiagnosticsTest' --tests '*DrivingDataTest' --tests '*ReadCarToolTest' --tests '*CommandParserTest' --tests '*StringResourcesTest'
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --tests '*ClimateScreenTest' --tests '*AssistantSetupTest' --tests '*NearNamesTest' --tests '*CarDiagnosticsTest' --tests '*DrivingDataTest' --tests '*ReadCarToolTest' --tests '*CommandParserTest' --tests '*AmbientScreenTest' --tests '*StringResourcesTest'
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4

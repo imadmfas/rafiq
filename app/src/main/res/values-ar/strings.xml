@@ -498,6 +498,8 @@
     <string name="log_hide_private_on">يتم هنا استبدال ما قلته وما طلبته والأماكن وأسماء الأغاني والمفاتيح وعناوين البريد الإلكتروني وأرقام الهاتف وعناوين الشبكة، وكذلك في ما تشاركه وما تحفظه.</string>
     <string name="log_hide_private_off">يُعرض السجل كاملًا، وهو يتضمن ما قلته وما طلبته. شاركه فقط مع من تثق بهم.</string>
     <string name="banner_driving_data">بيانات السيارة</string>
+    <string name="female_voice_title">صوت أنثوي</string>
+    <string name="female_voice_desc">يتكلم المساعد الذي يعمل بلا إنترنت بصوت امرأة. أطفئه ليعود صوت الرجل.</string>
     <string name="offline_title">مساعد بلا إنترنت</string>
     <string name="offline_desc">يفهم أوامرك داخل السيارة نفسها، بلا مفتاح ولا إنترنت ولا رصيد. أطفئه إذا أردت Gemini بمفتاحك.</string>
     <string name="climate_service_desc">تضغط أزرار شاشة المكيف في السيارة نيابةً عنك عندما لا تسمح السيارة بالأمر المباشر.</string>

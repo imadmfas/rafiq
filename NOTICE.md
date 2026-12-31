@@ -67,3 +67,10 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## Voices of the assistant that works without internet
+
+- Man's voice: Piper `ar_JO-kareem-medium`.
+- Woman's voice: `ar_JO-SA_dii-high` (OpenVoiceOS / TigreGotico, https://huggingface.co/OpenVoiceOS/phoonnx_ar-SA_dii_espeak), licensed
+  CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/): it may be passed on with this notice, but **not used
+  commercially**. Leave `app/src/main/assets/offline/tts-female` out of anything that is sold.

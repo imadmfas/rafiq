@@ -31,4 +31,14 @@ if [ ! -s "$OUT/tts/voice.onnx" ]; then
   mv "$T"/*.onnx "$OUT/tts/voice.onnx"
   rm -rf "$T"
 fi
+# The woman's voice: Piper ar_JO dii high, int8 (CC BY-NC-SA 4.0: not for commercial use). It shares the other voice's espeak-ng data.
+mkdir -p "$OUT/tts-female"
+if [ ! -s "$OUT/tts-female/voice.onnx" ]; then
+  T=$(mktemp -d)
+  get "$T/v.tar.bz2" "$GH/tts-models/vits-piper-ar_JO-SA_dii-high-int8.tar.bz2" 02f6f990b31323b7f36c8c68c3a5dc7f7c9f3db555c632310693cf7d82b9540e
+  tar xjf "$T/v.tar.bz2" -C "$T" --strip-components=1
+  cp "$T/tokens.txt" "$T/README.md" "$OUT/tts-female/"
+  mv "$T"/*.onnx "$OUT/tts-female/voice.onnx"
+  rm -rf "$T"
+fi
 du -sh app/libs/sherpa-onnx.aar "$OUT"

@@ -39,6 +39,10 @@ class OfflineSpeech @Inject constructor(@ApplicationContext private val context:
     private val speaking = Mutex()
     private var recognizer: OfflineRecognizer? = null
     private var voice: OfflineTts? = null
+    private var voiceIsFemale = false
+
+    /** Which of the two voices to speak with; the other is loaded when it is next needed. */
+    @Volatile var female = true
     @Volatile private var track: AudioTrack? = null
 
     /** Loads both models in the background, so that the first press does not wait for them. */
@@ -75,7 +79,18 @@ class OfflineSpeech @Inject constructor(@ApplicationContext private val context:
         made.also { recognizer = it }
     }
 
-    private fun voice(): OfflineTts = voice ?: run {
+    private fun voice(): OfflineTts {
+        val wanted = female
+        voice?.let { if (voiceIsFemale == wanted) return it }
+        voice?.release()
+        voice = null
+        return load(wanted).also {
+            voice = it
+            voiceIsFemale = wanted
+        }
+    }
+
+    private fun load(female: Boolean): OfflineTts {
         val started = SystemClock.elapsedRealtime()
         // The pronunciation data is read as files, so it is unpacked once per version of the app.
         val data = File(context.filesDir, "offline-voice")
@@ -86,21 +101,22 @@ class OfflineSpeech @Inject constructor(@ApplicationContext private val context:
             copy("offline/tts/espeak-ng-data", File(data, "espeak-ng-data"))
             stamp.writeText(version)
         }
+        val dir = if (female) "offline/tts-female" else "offline/tts"
         val made = OfflineTts(
             context.assets,
             OfflineTtsConfig(
                 model = OfflineTtsModelConfig(
                     vits = OfflineTtsVitsModelConfig(
-                        model = "offline/tts/voice.onnx",
-                        tokens = "offline/tts/tokens.txt",
+                        model = "$dir/voice.onnx",
+                        tokens = "$dir/tokens.txt",
                         dataDir = File(data, "espeak-ng-data").absolutePath,
                     ),
                     numThreads = threads,
                 ),
             ),
         )
-        AppLogger.log(TAG, "Voice loaded in ${SystemClock.elapsedRealtime() - started}ms")
-        made.also { voice = it }
+        AppLogger.log(TAG, "Voice loaded in ${SystemClock.elapsedRealtime() - started}ms (${if (female) "female" else "male"})")
+        return made
     }
 
     private fun copy(asset: String, to: File) {

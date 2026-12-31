@@ -24,6 +24,8 @@ enum class VehicleQuery(val id: String) {
     DRIVING_DATA("driving_data"),
     /** The temperature and fan level the climate is set to, as "temperature,fan"; a part the car does not report is empty. */
     CLIMATE_SET("climate_set"),
+    /** The ambient light's colour and brightness in front, as "colour,brightness"; a part the car does not report is empty. */
+    AMBIENT("ambient"),
     ;
 
     companion object {

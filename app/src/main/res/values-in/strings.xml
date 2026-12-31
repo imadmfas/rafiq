@@ -502,6 +502,8 @@
     <string name="log_hide_private_on">Apa yang Anda ucapkan dan minta, tempat, judul lagu, kunci, alamat e-mail, nomor telepon, dan alamat jaringan disamarkan di sini, serta pada log yang Anda bagikan dan simpan.</string>
     <string name="log_hide_private_off">Seluruh log ditampilkan. Termasuk apa yang Anda ucapkan dan minta. Bagikan hanya kepada orang yang Anda percayai.</string>
     <string name="banner_driving_data">Data mobil</string>
+    <string name="female_voice_title">Suara wanita</string>
+    <string name="female_voice_desc">Asisten tanpa internet berbicara dengan suara wanita. Matikan untuk suara pria.</string>
     <string name="offline_title">Asisten tanpa internet</string>
     <string name="offline_desc">Memahami perintah langsung di mobil, tanpa kunci dan internet. Matikan untuk memakai Gemini dengan kunci Anda.</string>
     <string name="climate_service_desc">Menekan tombol di layar AC mobil untuk Anda saat mobil menolak perintah langsung.</string>

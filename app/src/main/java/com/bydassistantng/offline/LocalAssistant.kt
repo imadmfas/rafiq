@@ -81,11 +81,17 @@ class LocalAssistant @Inject constructor(
 
     init {
         scope.launch { preferences.offlineAssistant.collect { inUse = it } }
+        scope.launch { preferences.femaleVoice.collect { speech.female = it } }
     }
 
     val active: Boolean get() = job?.isActive == true
 
-    fun warmUp() = speech.warmUp()
+    fun warmUp() {
+        scope.launch {
+            speech.female = preferences.femaleVoice.first()
+            speech.warmUp()
+        }
+    }
 
     fun stop() {
         speech.stop()
@@ -182,6 +188,12 @@ class LocalAssistant @Inject constructor(
     private suspend fun carryOut(c: CommandParser.Cmd, onStatus: suspend (TurnStatus) -> Unit): String? = when (c.kind) {
         CommandParser.Kind.SAY -> c.say
         CommandParser.Kind.TIME -> timeText()
+        CommandParser.Kind.VOICE -> {
+            val female = c.name == "female"
+            preferences.setFemaleVoice(female)
+            speech.female = female
+            if (female) "تمام، هذا صوتي الجديد" else "تمام، رجعت لصوت الرجل"
+        }
         CommandParser.Kind.DATE -> "اليوم " + SimpleDateFormat("EEEE d MMMM", Locale.forLanguageTag("ar")).format(Date())
         CommandParser.Kind.READ -> read(c.name)
         CommandParser.Kind.APP -> openApp(c.name.split('|'), onStatus)

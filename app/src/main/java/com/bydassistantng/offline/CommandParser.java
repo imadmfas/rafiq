@@ -15,7 +15,7 @@ import java.util.Set;
  * spells the dialect its own way. What it does not understand it returns nothing for; it never guesses at the car.
  */
 public final class CommandParser {
-    public enum Kind { CALL, TEMP_STEP, FAN_STEP, VOLUME_STEP, DRIVE_MODE, READ, APP, TIME, DATE, END, SAY }
+    public enum Kind { CALL, TEMP_STEP, FAN_STEP, VOLUME_STEP, DRIVE_MODE, READ, APP, TIME, DATE, VOICE, END, SAY }
 
     public static final class Cmd {
         public final Kind kind;
@@ -115,6 +115,8 @@ public final class CommandParser {
         return prev[b.length()];
     }
 
+    private static final String[] NOT = {"ليس وليس مو ومو موش مش ومش لا ولا بدل"};
+
     /** One part of what was said: a verb and what it is about. */
     private static final class Clause {
         final List<String> words = new ArrayList<>();   // as said
@@ -135,6 +137,15 @@ public final class CommandParser {
                 if (close(s, w) || (s.startsWith("و") && s.length() > 3 && close(s.substring(1), w))) return true;
             }
             return false;
+        }
+
+        /** Where one of [list] is said and wanted ("مو", "ليس" before it: not wanted), or -1. */
+        int at(String list) {
+            for (int i = 0; i < stems.size(); i++) {
+                if (i > 0 && in(NOT, words.get(i - 1)) >= 0) continue;
+                for (String w : list.split(" ")) if (stems.get(i).equals(w)) return i;
+            }
+            return -1;
         }
 
         boolean acts() { return on || off || up || down || put; }
@@ -271,6 +282,14 @@ public final class CommandParser {
         if (!c.acts() && c.words.size() <= 3 && c.has("شكرا مشكور خلص كافي انتهي باي سلامات تسلم")) { out.add(new Cmd(Kind.END, "", 0, "")); return; }
         if (c.has("ساعه وقت") && (ask || !c.acts())) { out.add(new Cmd(Kind.TIME, "", 0, "")); return; }
         if (c.has("تاريخ") && (ask || !c.acts())) { out.add(new Cmd(Kind.DATE, "", 0, "")); return; }
+
+        // The assistant's own voice: "اجعل صوتك أنثى وليس ذكر" (what comes after "وليس" is what is not wanted).
+        int woman = c.at("انثي انثوي نسايي مراه بنت بنيه امراه"), man = c.at("ذكر رجل رجالي ذكوري ولد");
+        if (c.has("صوت صوتك") && (woman >= 0 || man >= 0)) {
+            boolean female = man < 0 || (woman >= 0 && woman < man);
+            out.add(new Cmd(Kind.VOICE, female ? "female" : "male", 0, ""));
+            return;
+        }
 
         if (navigation(c, out)) return;
         if (seats(c, out)) return;

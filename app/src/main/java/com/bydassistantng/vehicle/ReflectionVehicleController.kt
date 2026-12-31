@@ -68,6 +68,7 @@ class ReflectionVehicleController(private val context: Context) : VehicleControl
             VehicleQuery.LOCATION -> CarLinkLocation.read()
             VehicleQuery.DRIVING_DATA -> readDrivingData()
             VehicleQuery.CLIMATE_SET -> readClimateSet()
+            VehicleQuery.AMBIENT -> readAmbient()
         }
     }
 
@@ -93,6 +94,16 @@ class ReflectionVehicleController(private val context: Context) : VehicleControl
             val celsius = link.readNamed(AC_DEVICE_TYPE, "Ac.AC_TEMP_MAIN", 1077936168)?.takeIf { it in 16..34 }
             val fan = link.readNamed(AC_DEVICE_TYPE, "Ac.AC_WIND_LEVEL", 1077936156)?.takeIf { it in 0..7 }
             VehicleDispatchResult.Success("${celsius ?: ""},${fan ?: ""}")
+        }
+    } catch (t: Throwable) {
+        queryFailure(t)
+    }
+
+    private suspend fun readAmbient(): VehicleDispatchResult = try {
+        linked("android.hardware.bydauto.setting.BYDAutoSettingDevice") { link ->
+            val colour = link.readNamed(1023, "Setting.SET_IAL_FRONT_COLOR", 1121976336)
+            val level = link.readNamed(1023, "Setting.SET_IAL_FRONT_BRIGHTNESS", 1121976328)
+            VehicleDispatchResult.Success("${colour ?: ""},${level ?: ""}")
         }
     } catch (t: Throwable) {
         queryFailure(t)

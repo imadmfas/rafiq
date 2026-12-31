@@ -309,6 +309,11 @@ class SettingsViewModel @Inject constructor(
     fun setOfflineAssistant(on: Boolean) {
         viewModelScope.launch { preferencesRepository.setOfflineAssistant(on) }
     }
+    val femaleVoice: StateFlow<Boolean> = preferencesRepository.femaleVoice
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    fun setFemaleVoice(on: Boolean) {
+        viewModelScope.launch { preferencesRepository.setFemaleVoice(on) }
+    }
     val webSearchEnabled: StateFlow<Boolean> = preferencesRepository.webSearchEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 

@@ -500,6 +500,8 @@
     <string name="log_hide_private_off">The whole log is shown. It includes what you said and asked for. Share it only with people you trust.</string>
     <string name="climate_service_desc">Presses the buttons of the car\'s climate screen for you when the car does not take the direct command.</string>
     <string name="banner_driving_data">Car data</string>
+    <string name="female_voice_title">Woman\'s voice</string>
+    <string name="female_voice_desc">The assistant without internet speaks with a woman\'s voice. Turn it off for the man\'s voice.</string>
     <string name="offline_title">Assistant without internet</string>
     <string name="offline_desc">Understands your commands inside the car itself, with no key and no internet. Turn it off to use Gemini with your own key.</string>
 </resources>

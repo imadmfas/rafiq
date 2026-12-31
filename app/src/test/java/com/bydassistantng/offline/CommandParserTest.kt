@@ -42,4 +42,12 @@ class CommandParserTest {
         assertTrue(CommandParser.needsVerb("المكيف"))
         assertEquals("طفي", CommandParser.onlyVerb("طفيه"))
     }
+
+    @Test
+    fun theVoiceIsChangedByAskingForIt() {
+        assertEquals("[VOICE female]", of("اجعل صوتك أنثى وليس ذكر"))
+        assertEquals("[VOICE male]", of("رجع صوتك رجل"))
+        assertEquals("[VOICE male]", of("خلي صوتك مو بنت رجال رجل"))
+        assertEquals("[CALL ambient{setting=color, value=red}]", of("غير الإنار المحيطية الي الأحمر."))
+    }
 }

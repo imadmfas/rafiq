@@ -58,6 +58,7 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
     val assistantVoice by viewModel.assistantVoice.collectAsState()
     val webSearchEnabled by viewModel.webSearchEnabled.collectAsState()
     val offlineAssistant by viewModel.offlineAssistant.collectAsState()
+    val femaleVoice by viewModel.femaleVoice.collectAsState()
     val greetingEnabled by viewModel.greetingEnabled.collectAsState()
     val autoStartConfirmed = autoStartConfirmed(viewModel)
     val greetingSpeaker by viewModel.greetingSpeaker.collectAsState()
@@ -126,6 +127,14 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
                     subtitle = stringResource(R.string.offline_desc),
                     checked = offlineAssistant,
                     onCheckedChange = { viewModel.setOfflineAssistant(it) },
+                )
+            }
+            if (offlineAssistant) row {
+                SwitchSetting(
+                    title = stringResource(R.string.female_voice_title),
+                    subtitle = stringResource(R.string.female_voice_desc),
+                    checked = femaleVoice,
+                    onCheckedChange = { viewModel.setFemaleVoice(it) },
                 )
             }
             // The key belongs to the online assistant only.

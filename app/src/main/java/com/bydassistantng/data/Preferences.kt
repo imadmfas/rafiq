@@ -62,6 +62,7 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
         val BARGE_IN_ENABLED = booleanPreferencesKey("barge_in_enabled")
         val ARABIC_DIALECT = stringPreferencesKey("arabic_dialect")
         val ASSISTANT_VOICE = stringPreferencesKey("assistant_voice")
+        val FEMALE_VOICE = booleanPreferencesKey("offline_female_voice")
         val OFFLINE_ASSISTANT = booleanPreferencesKey("offline_assistant")
         val WEB_SEARCH_ENABLED = booleanPreferencesKey("web_search_enabled")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
@@ -111,6 +112,12 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
     val offlineAssistant: Flow<Boolean> = dataStore.data.map { it[Keys.OFFLINE_ASSISTANT] ?: true }
     suspend fun setOfflineAssistant(on: Boolean) {
         dataStore.edit { it[Keys.OFFLINE_ASSISTANT] = on }
+    }
+
+    /** Whether the assistant that works without internet speaks with the woman's voice. */
+    val femaleVoice: Flow<Boolean> = dataStore.data.map { it[Keys.FEMALE_VOICE] ?: true }
+    suspend fun setFemaleVoice(on: Boolean) {
+        dataStore.edit { it[Keys.FEMALE_VOICE] = on }
     }
 
     val arabicDialect: Flow<ArabicDialect> = dataStore.data.map { prefs ->
