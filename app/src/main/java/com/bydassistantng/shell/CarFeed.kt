@@ -71,9 +71,9 @@ object CarFeed {
                 }
             }
         }
-        val reading = newest ?: return null
-        if (SystemClock.elapsedRealtime() - reading.readAt > FRESH_MS) return null
-        return snapshot(reading.data, reading.clock)
+        val reading = newest?.takeIf { SystemClock.elapsedRealtime() - it.readAt <= FRESH_MS }
+        val data = LogReadings.complete(reading?.data, LogReadings.latest(context)) ?: return null
+        return snapshot(data, reading?.clock ?: System.currentTimeMillis())
     }
 
     private suspend fun readWhileWanted(app: Context) {

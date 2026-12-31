@@ -5,6 +5,9 @@ import com.bydassistantng.R
 import com.bydassistantng.apps.AppLauncherTool
 import com.bydassistantng.features.AmbientScreen
 import com.bydassistantng.features.ClimateTapFallback
+import com.bydassistantng.shell.LogReadings
+import com.bydassistantng.vehicle.DrivingData
+import com.bydassistantng.vehicle.ScreenOnlyCar
 import com.bydassistantng.apps.CloseAppTool
 import com.bydassistantng.audio.PlaySoundOutsideTool
 import com.bydassistantng.audio.SoundEffect
@@ -242,6 +245,15 @@ object VehicleFunctionDispatcher {
                 // Only reachable if the model calls a command it was not given: nothing is sent, and the answer says where to switch it on.
                 else -> return SwitchedOffFeatures.toolAnswer(SwitchedOff(SwitchableFeature.VEHICLE_CONTROL, SettingsPaths.of(context, SwitchableFeature.VEHICLE_CONTROL)))
             }
+            if (functionCall.name == "ac" && vehicleControlEnabled && ScreenOnlyCar.isIt && ClimateTapFallback.covers(setting, rawValue)) {
+                // This car refuses the command itself to everyone, so its screen is pressed at once, whether or not there is ADB.
+                val pressed = ClimateTapFallback.run(context, setting, rawValue)
+                AppLogger.log(TAG, "${command.id}=$rawValue on the car's own climate screen -> $pressed")
+                return (if (pressed) VehicleDispatchResult.Success() else VehicleDispatchResult.Failure(
+                    if (ClimateTapFallback.isReady) VehicleDispatchError.INVOCATION_FAILED else VehicleDispatchError.CLIMATE_SERVICE_OFF,
+                    "The car's own climate screen could not be operated.",
+                )).toResponseJson()
+            }
             repeatGuard.dispatch(command.id, resolvedValue) {
                 try {
                     controller.dispatch(command, resolvedValue)
@@ -258,7 +270,9 @@ object VehicleFunctionDispatcher {
         // the way SmartBYD does on these cars. Only for the climate and the ambient light, only after a real denial.
         val delivered = if (
             result is VehicleDispatchResult.Failure &&
-            result.error == VehicleDispatchError.SECURITY_DENIED &&
+            (result.error == VehicleDispatchError.SECURITY_DENIED ||
+                // Without ADB nothing reached the car, but its screen can still be pressed by the service.
+                (result.error == VehicleDispatchError.HELPER_UNAVAILABLE && functionCall.name == "ac" && ClimateTapFallback.isReady)) &&
             when (functionCall.name) {
                 "ac" -> ClimateTapFallback.run(context, setting, rawValue)
                 "ambient" -> AmbientScreen.run(context, reflectionController, setting, rawValue)
@@ -295,7 +309,12 @@ object VehicleFunctionDispatcher {
         }
         onDispatching(AppLanguage.string(context, banner))
         if (!vehicleControlEnabled) return SwitchedOffFeatures.toolAnswer(SwitchedOff(SwitchableFeature.VEHICLE_CONTROL, SettingsPaths.of(context, SwitchableFeature.VEHICLE_CONTROL)))
-        return when (val result = controller.query(what.query)) {
+        val answer = controller.query(what.query)
+        val result = if (what != ReadCarTool.What.DRIVING_DATA) answer else {
+            val told = (answer as? VehicleDispatchResult.Success)?.note?.let { DrivingData.parse(it) }
+            LogReadings.complete(told, LogReadings.latest(context))?.let { VehicleDispatchResult.Success(it.encode()) } ?: answer
+        }
+        return when (result) {
             is VehicleDispatchResult.Success -> {
                 AppLogger.log(TAG, "read_car ${what.word} -> ${result.note}")
                 ReadCarTool.report(what, result.note) ?: buildJsonObject {

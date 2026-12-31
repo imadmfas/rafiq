@@ -37,6 +37,15 @@ object ClimateTapFallback {
 
     private val lock = Mutex()
 
+    /** Whether the accessibility service that presses the screen is running. */
+    val isReady: Boolean get() = ClimateAccessibilityService.instance != null
+
+    /** Whether the climate screen has a button for this setting and value. */
+    fun covers(setting: String?, value: String?): Boolean = pressFor(setting, value) != null
+
+    /** At a wake, on a car that is worked through its screen: puts the service back (the car's cleaner takes it off the list). */
+    suspend fun ensureService(context: Context): Boolean = runningService(context) != null
+
     /** Where the step buttons were last found: reading the screen again for each press would be slow. */
     private val places = HashMap<String, Button>()
 

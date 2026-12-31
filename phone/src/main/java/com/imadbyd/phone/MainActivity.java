@@ -286,6 +286,7 @@ public class MainActivity extends Activity {
         TextView h = text("في السيارة: الإعدادات ← الاتصال ← ربط هاتف", 14, MUTED, false);
         h.setGravity(Gravity.CENTER);
         b.addView(h, top(16));
+        b.addView(button("تفعيل السيارة بالكابل (DiLink 2)", CARD, TEXT, () -> startActivity(new Intent(this, CableActivity.class))), new LinearLayout.LayoutParams(-1, dp(52)) {{ topMargin = dp(26); }});
         return page(b);
     }
 
@@ -410,6 +411,7 @@ public class MainActivity extends Activity {
     private void menu(View v) {
         PopupMenu p = new PopupMenu(this, v);
         p.getMenu().add("إضافة سيارة أخرى").setOnMenuItemClickListener(i -> { scan(); return true; });
+        p.getMenu().add("تفعيل السيارة بالكابل").setOnMenuItemClickListener(i -> { startActivity(new Intent(this, CableActivity.class)); return true; });
         p.getMenu().add("تغيير الاسم").setOnMenuItemClickListener(i -> {
             EditText e = new EditText(this);
             e.setText(car.name);

@@ -27,7 +27,7 @@ object ClimateScreenTool {
     )
 
     /** Offered only where the car's own temperature command is not. */
-    fun isNeeded(): Boolean = "ac.temperature" in VehicleCommandRegistry.unavailable
+    fun isNeeded(): Boolean = ScreenOnlyCar.isIt || "ac.temperature" in VehicleCommandRegistry.unavailable
 
     val declaration = GeminiFunctionDeclaration(
         name = FUNCTION_NAME,
@@ -63,7 +63,7 @@ object ClimateScreenTool {
             if (pressed) {
                 put("note", "The button was pressed ${press.times} time(s). The car does not report the result.")
             } else {
-                put("error", "INVOCATION_FAILED")
+                put("error", if (ClimateTapFallback.isReady) "INVOCATION_FAILED" else "CLIMATE_SERVICE_OFF")
                 put("detail", "The car's climate screen could not be operated.")
             }
         }

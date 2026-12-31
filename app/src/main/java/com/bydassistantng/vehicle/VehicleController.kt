@@ -53,5 +53,7 @@ enum class VehicleDispatchError {
     PRECONDITION_NOT_MET,
     /** This car's platform has no confirmed number for the control, or the car cannot report it; nothing was sent. */
     NOT_AVAILABLE_ON_THIS_CAR,
+    /** This car is worked through its own climate screen, and the app's accessibility service for that is switched off. */
+    CLIMATE_SERVICE_OFF,
     UNKNOWN,
 }

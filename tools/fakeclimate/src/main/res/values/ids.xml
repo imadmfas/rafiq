@@ -1,0 +1,5 @@
+<resources>
+    <item name="front_ac_power_id" type="id" />
+    <item name="main_arrow_plus_img" type="id" />
+    <item name="main_arrow_minus_img" type="id" />
+</resources>

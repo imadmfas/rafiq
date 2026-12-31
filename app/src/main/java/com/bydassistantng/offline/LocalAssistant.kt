@@ -329,6 +329,7 @@ class LocalAssistant @Inject constructor(
         if (result.text("status") == "ok") return done
         AppLogger.log(TAG, "not done: $result")
         return when (result.text("error")) {
+            "CLIMATE_SERVICE_OFF" -> "خدمة المكيف مطفية، فعلها من تطبيق الهاتف بالكابل"
             "SECURITY_DENIED" -> "السيارة ما تسمح للتطبيق بهذا الأمر"
             "HELPER_UNAVAILABLE" -> "ما كدرت أتصل بالسيارة، تأكد من تفعيل إيه دي بي"
             "NOT_AVAILABLE_ON_THIS_CAR", "INVALID_ARGUMENT" -> "هذا الأمر غير متوفر بهذه السيارة"

@@ -192,6 +192,7 @@ object PhoneHost {
         if (worked == settings.size) return answer(true, "تم")
         if (worked > 0) return answer(true, "نُفّذ جزء من الأمر فقط")
         return answer(false, when ((last?.get("error") as? JsonPrimitive)?.content) {
+            "CLIMATE_SERVICE_OFF" -> "خدمة المكيف مطفأة في السيارة. فعّلها من هذا التطبيق: ⋮ ← تفعيل السيارة بالكابل"
             "SECURITY_DENIED" -> "السيارة لا تسمح للتطبيق بهذا الأمر"
             "HELPER_UNAVAILABLE" -> "التطبيق في السيارة لا يصل إلى أوامرها، تأكد من تفعيل ADB"
             "NOT_AVAILABLE_ON_THIS_CAR", "INVALID_ARGUMENT" -> "هذا الأمر غير متوفر في هذه السيارة"

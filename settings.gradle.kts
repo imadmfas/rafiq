@@ -25,3 +25,9 @@ dependencyResolutionManagement {
 rootProject.name = "BYDAssistantNG"
 include(":app")
 include(":phone")
+
+// Only for the emulator test of the cable: -PfakeClimate
+if (gradle.startParameter.projectProperties.containsKey("fakeClimate")) {
+    include(":fakeclimate")
+    project(":fakeclimate").projectDir = file("tools/fakeclimate")
+}

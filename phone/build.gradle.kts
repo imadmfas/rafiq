@@ -12,8 +12,8 @@ android {
         applicationId = "com.imadbyd.phone"
         minSdk = 24
         targetSdk = 35
-        versionCode = 100
-        versionName = "1.0.0"
+        versionCode = 110
+        versionName = "1.1.0"
     }
     signingConfigs {
         // The car app's key, so that builds from here install over each other.

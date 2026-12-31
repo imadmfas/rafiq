@@ -19,6 +19,12 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Given the same way, by the owner's own hand (the phone app over a cable): on a car that refuses its readings to apps, they
+         are taken from the lines the car's own classes write (see LogReadings). -->
+    <uses-permission
+        android:name="android.permission.READ_LOGS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- The car's HAL refuses a device call from an app that doesn't hold these ("[getInt] permission
          deny!"). Only the domains in vehicle_commands.json are declared: the safety-denylisted ones
          (engine, gearbox, ADAS, radar, ...) are deliberately never requested, so the app couldn't

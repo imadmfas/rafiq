@@ -3,10 +3,12 @@ package com.bydassistantng.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.bydassistantng.features.ClimateTapFallback
 import com.bydassistantng.greeting.GreetingCoordinator
 import com.bydassistantng.util.AppLogger
 import com.bydassistantng.util.AppUser
 import com.bydassistantng.util.WheelKeys
+import com.bydassistantng.vehicle.ScreenOnlyCar
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -77,6 +79,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 if (restarted) WheelKeys.afterRestart(context.applicationContext)
                 else WheelKeys.ensureServiceRunning(context.applicationContext, atWake = wake)
+                if (ScreenOnlyCar.isIt) kotlinx.coroutines.runBlocking { ClimateTapFallback.ensureService(context.applicationContext) }
             } finally {
                 pending.finish()
             }

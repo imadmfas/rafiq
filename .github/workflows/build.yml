@@ -2,7 +2,7 @@ name: build-byd-mosul-plus
 on:
   push:
     branches: [unified, main]
-    paths-ignore: ["tools/phone_test/**", ".github/workflows/both-test.yml"]
+    paths-ignore: ["tools/phone_test/**", "tools/fakeclimate/**", ".github/workflows/cable-test.yml", ".github/workflows/both-test.yml"]
   workflow_dispatch:
 jobs:
   build:
@@ -37,7 +37,7 @@ jobs:
       - name: Fetch the offline speech library, model and voice
         run: bash tools/fetch_offline_speech.sh
       - name: Check the climate screen and the assistant's instructions
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --tests '*ClimateScreenTest' --tests '*AssistantSetupTest' --tests '*NearNamesTest' --tests '*CarDiagnosticsTest' --tests '*DrivingDataTest' --tests '*ReadCarToolTest' --tests '*CommandParserTest' --tests '*LinkTest' --tests '*AmbientScreenTest' --tests '*StringResourcesTest'
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --tests '*ClimateScreenTest' --tests '*AssistantSetupTest' --tests '*NearNamesTest' --tests '*CarDiagnosticsTest' --tests '*DrivingDataTest' --tests '*ReadCarToolTest' --tests '*CommandParserTest' --tests '*LinkTest' --tests '*LogReadingsTest' --tests '*AmbientScreenTest' --tests '*StringResourcesTest'
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug :phone:assembleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
