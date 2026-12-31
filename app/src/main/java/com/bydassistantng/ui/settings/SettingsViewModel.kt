@@ -304,6 +304,11 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArabicDialect.MATCH)
     val assistantVoice: StateFlow<String> = preferencesRepository.assistantVoice
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+    val offlineAssistant: StateFlow<Boolean> = preferencesRepository.offlineAssistant
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    fun setOfflineAssistant(on: Boolean) {
+        viewModelScope.launch { preferencesRepository.setOfflineAssistant(on) }
+    }
     val webSearchEnabled: StateFlow<Boolean> = preferencesRepository.webSearchEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 

@@ -120,8 +120,8 @@ public class SettingsPage implements Page {
 
     private void appearance() {
         body.addView(Ui.section(a, "شكل الواجهة الرئيسية"));
-        body.addView(Ui.segmentedLocal(a, new String[]{"الكل", "التصاميم", "عربي", "رياضي", "فاخر", "حيّة ✦"}, galleryGroup + 1, i -> {
-            galleryGroup = i - 1;
+        body.addView(Ui.segmentedLocal(a, new String[]{"الكل", "فاخر", "حيّة ✦", "كلاسيكي"}, galleryGroup == 3 ? 1 : galleryGroup == 4 ? 2 : galleryGroup == 0 ? 3 : 0, i -> {
+            galleryGroup = new int[]{-1, 3, 4, 0}[i];
             build();
         }));
         GridLayout g = new GridLayout(a);
@@ -129,8 +129,8 @@ public class SettingsPage implements Page {
         g.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int width = a.getResources().getDisplayMetrics().widthPixels - Ui.dp(a, 128);
         int w = width / 4 - Ui.dp(a, 10);
-        int chosen = Ui.prefs(a).getInt("cluster_style", 0);
-        for (int s = 0; s < ClusterView.STYLE_NAMES.length; s++) {
+        int chosen = ClusterView.styleOf(a);
+        for (int s : ClusterView.GALLERY) {
             if (galleryGroup >= 0 && ClusterView.STYLE_GROUP[s] != galleryGroup) continue;
             final int style = s;
             LinearLayout cell = Ui.col(a);
@@ -155,6 +155,7 @@ public class SettingsPage implements Page {
             g.addView(cell, lp);
         }
         body.addView(g);
+        if (chosen < ClusterView.LIVING) tunnelColour(chosen == 0);
 
         body.addView(Ui.section(a, "حجم العناصر العائمة"));
         String[][] sizes = {
@@ -240,6 +241,67 @@ public class SettingsPage implements Page {
                         () -> Pin.change(a, this::build)),
                 Ui.switchRow(a, "🏠", "قفل الشاشة الرئيسية", "يطلب الرمز عند تشغيل السيارة وبعد انطفاء الشاشة", "lock_home", false, null),
                 Ui.navRow(a, "▦", "التطبيقات المقفلة", lockedSummary(), this::pickLocked));
+    }
+
+    /** The colour of the classic design: one of the ready ones, or any at all from the slider. */
+    private void tunnelColour(boolean digits) {
+        body.addView(Ui.section(a, "لون الشكل"));
+        LinearLayout box = Ui.col(a);
+        LinearLayout dots = Ui.row(a);
+        int now = ClusterView.tunnelColor(a);
+        for (int col : Ui.PALETTE) {
+            TextView dot = new TextView(a);
+            dot.setText(col == now ? "✓" : "");
+            dot.setGravity(Gravity.CENTER);
+            dot.setTextColor(Ui.on(col));
+            dot.setBackground(Ui.round(a, col, 18));
+            dot.setOnClickListener(v -> saveTunnel(col));
+            Ui.springy(dot);
+            LinearLayout.LayoutParams l = Ui.lp(Ui.dp(a, 36), Ui.dp(a, 36));
+            l.setMarginEnd(Ui.dp(a, 8));
+            dots.addView(dot, l);
+        }
+        box.addView(dots);
+
+        LinearLayout pick = Ui.row(a);
+        pick.setPadding(0, Ui.dp(a, 14), 0, 0);
+        View shown = new View(a);
+        shown.setBackground(Ui.round(a, now, 10));
+        LinearLayout.LayoutParams sl = Ui.lp(Ui.dp(a, 56), Ui.dp(a, 36));
+        sl.setMarginEnd(Ui.dp(a, 12));
+        pick.addView(shown, sl);
+        android.widget.SeekBar hue = new android.widget.SeekBar(a);
+        hue.setMax(359);
+        float[] hsv = new float[3];
+        android.graphics.Color.colorToHSV(now, hsv);
+        hue.setProgress(Math.round(hsv[0]));
+        int[] rainbow = new int[7];
+        for (int i = 0; i < 7; i++) rainbow[i] = android.graphics.Color.HSVToColor(new float[]{i * 60 % 360, 0.85f, 1f});
+        android.graphics.drawable.GradientDrawable band = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, rainbow);
+        band.setCornerRadius(Ui.dp(a, 8));
+        hue.setProgressDrawable(band);
+        hue.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        hue.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            private int col = now;
+            @Override public void onProgressChanged(android.widget.SeekBar b, int v, boolean byHand) {
+                if (!byHand) return;
+                col = android.graphics.Color.HSVToColor(new float[]{v, 0.85f, 1f});
+                shown.setBackground(Ui.round(a, col, 10));
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar b) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar b) { saveTunnel(col); }
+        });
+        pick.addView(hue, Ui.weight(1));
+        box.addView(pick);
+        View block = Ui.block(a, "🎨", "اختر أي لون", "من الألوان الجاهزة، أو حرّك الشريط إلى اللون الذي تريده", box);
+        if (digits) card(block, Ui.switchRow(a, "٣", "أرقام عربية", "السرعة والقراءات بالأرقام العربية والتسميات بالعربية", "tunnel_arabic", false, a::rebuild));
+        else card(block);
+    }
+
+    private void saveTunnel(int color) {
+        Ui.prefs(a).edit().putInt("tunnel_color", color).putInt("accent_color", color).putString("accent_by", "custom").apply();
+        a.rebuild();
     }
 
     private String lockedSummary() {
@@ -390,8 +452,8 @@ public class SettingsPage implements Page {
 
     private void voice() {
         body.addView(Ui.section(a, "المساعد الذكي"));
-        card(Ui.navRow(a, "✨", "Gemini (ذكاء Google)",
-                        "المساعد يفهمك بكلامك العادي، بالعراقية أو الكردية أو الإنجليزية. مفتاحه المجاني من aistudio.google.com ← Get API key، ويُدخَل في إعدادات المساعد",
+        card(Ui.navRow(a, "✨", "المساعد الصوتي",
+                        "المساعد يعمل داخل السيارة بلا إنترنت ولا مفتاح. من إعداداته تقدر تنتقل إلى Gemini بمفتاحك إذا أردت",
                         () -> open(MainActivity.class)),
                 Ui.block(a, "🎤", "زر الصوت الرئيسي", "محادثة Gemini تحتاج إنترنت، والأوامر الصوتية تعمل دونه",
                         Ui.segmented(a, "mic_first", "gemini", new String[]{"commands", "gemini"}, new String[]{"الأوامر الصوتية أولًا", "Gemini أولًا"}, null)));

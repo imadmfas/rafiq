@@ -62,7 +62,7 @@ public final class Ui {
             BG = 0xFF0B1222; BG2 = 0xFF0F1830; CARD = 0xFF16213A; CARD2 = 0xFF1C2946;
             LINE = 0x22FFFFFF; TEXT = 0xFFF1F5F9; MUTED = 0xFF94A3B8;
         }
-        PINK = 0xFFFF2E88;
+        PINK = ClusterView.tunnelColor(c);
         ACCENT = accentFor(c);
         int living = livingTheme(c);
         if (living >= 0) {
@@ -76,7 +76,7 @@ public final class Ui {
 
     /** The living theme in use, or -1 where the home screen has one of the other designs. */
     public static int livingTheme(Context c) {
-        int i = prefs(c).getInt("cluster_style", 0) - ClusterView.LIVING;
+        int i = ClusterView.styleOf(c) - ClusterView.LIVING;
         return i >= 0 && i < AiThemes.COUNT ? i : -1;
     }
 

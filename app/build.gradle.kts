@@ -19,7 +19,7 @@ val sourceUrl: String = if (updateRepo.isBlank()) "" else "https://github.com/$u
 
 // The version of the next release: raise it (major.minor.patch, each 0-99) before publishing a new stable build.
 // Betas of that version are numbered automatically (1.1.0-beta.1, 1.1.0-beta.2, ...) and sort below it.
-val appVersionName = "1.8.1"
+val appVersionName = "1.9.0"
 
 // versionCode is computed from the version, so a newer version always has a higher code and Android never
 // refuses an update as a downgrade. AppVersion.code in the app uses the same formula (a unit test guards it).
@@ -82,10 +82,9 @@ android {
         }
     }
 
-    // The bundled Whisper model (assets/models/*.bin) is already quantised; don't let aapt compress it,
-    // so it is copied out fast at first run and does not bloat the build.
+    // The offline speech models are already quantised and are read straight from the APK, which needs them uncompressed.
     androidResources {
-        noCompress += "bin"
+        noCompress += "onnx"
     }
 
     defaultConfig {
@@ -203,6 +202,8 @@ androidComponents {
 
 dependencies {
     implementation(libs.dadb)
+    // Speech recognition and speech inside the car (sherpa-onnx, Apache-2.0); fetched by tools/fetch_offline_speech.sh.
+    implementation(files("libs/sherpa-onnx.aar"))
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)

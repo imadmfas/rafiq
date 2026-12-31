@@ -1,6 +1,7 @@
 package com.bydassistantng.greeting
 
 import android.content.Context
+import com.bydassistantng.offline.LocalAssistant
 import com.bydassistantng.audio.VoiceSpeaker
 import com.bydassistantng.data.AssistantLanguage
 import com.bydassistantng.data.PreferencesRepository
@@ -103,9 +104,9 @@ class GreetingCoordinator internal constructor(
         io = Dispatchers.IO,
         host = { WheelKeyService.instance },
         // The debug build's "simulated offline" switch counts too, so that the real wait can be tried on the car.
-        hasNetwork = { !NetworkDebug.simulateOffline && NetworkState.hasNetwork(context) },
+        hasNetwork = { LocalAssistant.inUse || !NetworkDebug.simulateOffline && NetworkState.hasNetwork(context) },
         notesInUse = { preferences.longTermMemoryEnabled.first() },
-        prepareSession = { conversation.prepare() },
+        prepareSession = { if (!preferences.offlineAssistant.first()) conversation.prepare() },
         discardSession = { conversation.discardPrepared() },
         speaker = {
             // The headrest only where the car has one; a car not yet known to have one is tried (the conversation says

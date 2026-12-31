@@ -67,6 +67,7 @@ class ReflectionVehicleController(private val context: Context) : VehicleControl
             // Not the car's own services: Android's location report, which the shell this runs as may read.
             VehicleQuery.LOCATION -> CarLinkLocation.read()
             VehicleQuery.DRIVING_DATA -> readDrivingData()
+            VehicleQuery.CLIMATE_SET -> readClimateSet()
         }
     }
 
@@ -82,6 +83,17 @@ class ReflectionVehicleController(private val context: Context) : VehicleControl
                 outside = outside?.toDouble() ?: car.outTemp, gear = car.gear, driveMode = readDriveMode(), problems = CarData.problems(),
             ).encode(),
         )
+    } catch (t: Throwable) {
+        queryFailure(t)
+    }
+
+    /** The set temperature and fan level, for "a bit warmer"; read the way the commands confirm themselves. */
+    private suspend fun readClimateSet(): VehicleDispatchResult = try {
+        linked(AC_DEVICE_CLASS) { link ->
+            val celsius = link.readNamed(AC_DEVICE_TYPE, "Ac.AC_TEMP_MAIN", 1077936168)?.takeIf { it in 16..34 }
+            val fan = link.readNamed(AC_DEVICE_TYPE, "Ac.AC_WIND_LEVEL", 1077936156)?.takeIf { it in 0..7 }
+            VehicleDispatchResult.Success("${celsius ?: ""},${fan ?: ""}")
+        }
     } catch (t: Throwable) {
         queryFailure(t)
     }
@@ -802,6 +814,7 @@ class ReflectionVehicleController(private val context: Context) : VehicleControl
         internal const val AC_SERVICE_NAME = AcService.PRIMARY
 
         // The climate device's unit of temperature: read as the state its getter reads where the class is not used.
+        private const val AC_DEVICE_TYPE = 1000
         private const val AC_UNIT_NAME = "Ac.AC_TEMPERATURE_UNIT"
         private const val AC_UNIT_ID = 1077936167
         internal const val AC_DEVICE_CLASS = "android.hardware.bydauto.ac.BYDAutoAcDevice"

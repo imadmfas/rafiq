@@ -16,9 +16,12 @@ import java.util.Random;
  * its rings and hubs are real readings. A reading the car did not give is a short dim line, never a made-up number.
  * Everything a frame needs is kept between frames, so that drawing makes no garbage.
  */
-final class AiThemes {
-    static final String[] NAMES = {"نواة", "عصبي", "شفق", "مدار", "موجة", "نجمة بابل"};
-    static final int COUNT = 6;
+class AiThemes {
+    static final String[] NAMES = {"نواة", "عصبي", "شفق", "مدار", "موجة", "نجمة بابل",
+            "جناح", "أوتوبان", "نصل", "حلبة", "ملكي", "تيتان"};
+    static final int COUNT = 12;
+    /** From here on: the luxury designs, drawn by [LuxThemes]. */
+    static final int LUX = 6;
 
     /** Background, bar, card, raised card, muted text, first, second and third colour of each theme. */
     private static final int[][] COLORS = {
@@ -28,6 +31,12 @@ final class AiThemes {
             {0xFF0B0C0F, 0xFF131519, 0xFF1C1F25, 0xFF282C34, 0xFFA3ABB5, 0xFFFF6F1F, 0xFFBFE9FF, 0xFFFFC36B},
             {0xFF0A062B, 0xFF120B3E, 0xFF1C1353, 0xFF291D6E, 0xFFAAA3D6, 0xFFFF3D9A, 0xFF29C5FF, 0xFFFFE066},
             {0xFF051640, 0xFF081E54, 0xFF0E2969, 0xFF173782, 0xFFA7B8DD, 0xFFF2C14E, 0xFF27C9BF, 0xFFFFF0C9},
+            {0xFF0E0A0D, 0xFF171114, 0xFF231A1F, 0xFF32252C, 0xFFBBA8A6, 0xFFE9A57C, 0xFF8C78FF, 0xFFFFDCC4},
+            {0xFF05080D, 0xFF0A1018, 0xFF121B27, 0xFF1B2838, 0xFF9FB0C4, 0xFF4FB3FF, 0xFFFF4B3A, 0xFFE9F2FF},
+            {0xFF090B07, 0xFF11140C, 0xFF1A1F13, 0xFF272E1C, 0xFFABB59B, 0xFFC6FF1A, 0xFF6F8A2A, 0xFFF4FFD6},
+            {0xFF0D0606, 0xFF180A0A, 0xFF251010, 0xFF361818, 0xFFC4AAA5, 0xFFFF3B30, 0xFFF4EAD5, 0xFFFFB020},
+            {0xFF04150F, 0xFF082019, 0xFF0D2C22, 0xFF143B2E, 0xFFA9BFB1, 0xFFEBDDB8, 0xFFB9C7C1, 0xFF56B08A},
+            {0xFF090C11, 0xFF11151C, 0xFF191F28, 0xFF252D39, 0xFFA3AFBF, 0xFF3D86FF, 0xFFD8DFE8, 0xFF7FE3FF},
     };
 
     static int color(int theme, int slot) { return COLORS[theme][slot]; }
@@ -38,23 +47,25 @@ final class AiThemes {
         String gear = "";
         /** 0 to 1 while the theme unfolds after it is opened. */
         float intro = 1f;
+        /** Grows with time, faster the harder the car works: what moves with the car uses this, so that it never jumps. */
+        double travel;
     }
 
     private static final int POINTS = 84, STRANDS = 26, NODES = 54, BARS = 96;
 
-    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path path = new Path();
-    private final RectF r = new RectF();
-    private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Path path = new Path();
+    final RectF r = new RectF();
+    final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
 
     private final float[] nx = new float[NODES], ny = new float[NODES], np = new float[NODES];
     private final int[] ea = new int[NODES * 3], eb = new int[NODES * 3];
     private int edges;
 
-    private int theme = -1;
-    private float w, h, d, cx, cy;
-    private int c1, c2, c3, muted;
+    int theme = -1;
+    float w, h, d, cx, cy;
+    int c1, c2, c3, muted;
     private Shader glow, sweepLine;
     private final Shader[] curtains = new Shader[3];
 
@@ -69,11 +80,15 @@ final class AiThemes {
             case 2: aurora(cv, s, t, in); break;
             case 3: orbit(cv, s, t, in); break;
             case 4: pulse(cv, s, t, in); break;
-            default: star(cv, s, t, in);
+            case 5: star(cv, s, t, in); break;
+            default: more(cv, theme, s, t, in);
         }
         p.setShader(null);
         p.setAlpha(255);
     }
+
+    /** The designs of the subclass. */
+    void more(Canvas cv, int theme, State s, double t, float in) { }
 
     private void prepare(int theme, float w, float h, float d) {
         this.theme = theme; this.w = w; this.h = h; this.d = d;
@@ -173,7 +188,7 @@ final class AiThemes {
             p.setColor(a(c2, Math.round((eb[e] < 0 ? 95 : 70) * in)));
             cv.drawLine(x0, y0, x1, y1, p);
             // a signal on its way
-            float f = (float) ((t * (0.16 + 0.10 * np[ea[e]]) * (1 + energy) + np[ea[e]] * 3 + e * 0.37) % 1.0);
+            float f = (float) ((t * (0.16 + 0.10 * np[ea[e]]) + s.travel * 0.2 + np[ea[e]] * 3 + e * 0.37) % 1.0);
             if ((e * 7) % 3 == 0) {
                 p.setStyle(Paint.Style.FILL);
                 float px = x0 + (x1 - x0) * f, py = y0 + (y1 - y0) * f;
@@ -295,7 +310,7 @@ final class AiThemes {
         gauge(cv, cx, cy, rr[1], 5 * d, 135, 270, s.soc < 0 ? 0 : (float) s.soc / 100 * in, c2, a(c2, 34));
         gauge(cv, cx, cy, rr[2], 5 * d, 135, 270, s.fuel < 0 ? 0 : (float) s.fuel / 100 * in, c3, a(c3, 34));
         // a comet that runs faster with the car
-        double head = t * (0.7 + 2.2 * energy);
+        double head = t * 0.7 + s.travel * 2.2;
         for (int i = 0; i < 16; i++) {
             double an = head - i * 0.05;
             p.setStyle(Paint.Style.FILL);
@@ -345,7 +360,7 @@ final class AiThemes {
         // stars within stars, each turning against the next
         for (int k = 4; k >= 0; k--) {
             float rad = h * (0.40f + 0.15f * k) * (0.75f + 0.25f * in);
-            double turn = (k % 2 == 0 ? 1 : -1) * (t * (0.05 + 0.10 * energy) + (1 - in) * 1.2) + k * Math.PI / 16;
+            double turn = (k % 2 == 0 ? 1 : -1) * (t * 0.05 + s.travel * 0.10 + (1 - in) * 1.2) + k * Math.PI / 16;
             p.setStrokeWidth((k == 0 ? 2.6f : 1.3f) * d);
             p.setColor(a(k % 2 == 0 ? c1 : c2, Math.round((k == 0 ? 255 : 96 - 19 * k) * in)));
             octagram(cv, rad, turn, 3);
@@ -394,7 +409,7 @@ final class AiThemes {
 
     // ---------------------------------------------------------------- shared parts
 
-    private void halo(Canvas cv, float strength) {
+    void halo(Canvas cv, float strength) {
         p.setStyle(Paint.Style.FILL);
         p.setShader(glow);
         p.setAlpha(Math.round(255 * strength));
@@ -403,7 +418,7 @@ final class AiThemes {
         p.setAlpha(255);
     }
 
-    private void gauge(Canvas cv, float x, float y, float rad, float width, float start, float sweep, float frac, int on, int off) {
+    void gauge(Canvas cv, float x, float y, float rad, float width, float start, float sweep, float frac, int on, int off) {
         r.set(x - rad, y - rad, x + rad, y + rad);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
@@ -418,7 +433,7 @@ final class AiThemes {
     }
 
     /** The speed with its unit, and the gear letters under it. */
-    private void speed(Canvas cv, State s, float x, float base, float size) {
+    void speed(Canvas cv, State s, float x, float base, float size) {
         if (s.speed < 0) dash(cv, x, base - size * 0.34f, size * 0.42f);
         else text(cv, String.valueOf(Math.round(s.speed)), x, base, size, 0xFFFFFFFF, Paint.Align.CENTER, light);
         float small = h * 0.052f;
@@ -430,11 +445,11 @@ final class AiThemes {
         }
     }
 
-    private void readoutPower(Canvas cv, float x, float y, boolean right, State s, int col) {
+    void readoutPower(Canvas cv, float x, float y, boolean right, State s, int col) {
         readout(cv, x, y, right, "القدرة", Double.isNaN(s.power) ? -1e9 : s.power, "kW", -1, col);
     }
 
-    private void readout(Canvas cv, float x, float base, boolean right, String label, double v, String unit, double frac, int col) {
+    void readout(Canvas cv, float x, float base, boolean right, String label, double v, String unit, double frac, int col) {
         Paint.Align al = right ? Paint.Align.RIGHT : Paint.Align.LEFT;
         text(cv, label, x, base - h * 0.125f, h * 0.05f, muted, al, medium);
         if (missing(v)) dash(cv, right ? x - h * 0.03f : x + h * 0.03f, base - h * 0.04f, h * 0.06f);
@@ -453,7 +468,7 @@ final class AiThemes {
     }
 
     /** A number with its unit beside it, placed as one. */
-    private void value(Canvas cv, float x, float base, float size, String v, String unit, Paint.Align al) {
+    void value(Canvas cv, float x, float base, float size, String v, String unit, Paint.Align al) {
         p.setTypeface(medium);
         p.setTextSize(size);
         float vw = p.measureText(v);
@@ -464,7 +479,7 @@ final class AiThemes {
         text(cv, unit, left + vw + gap, base, size * 0.42f, muted, Paint.Align.LEFT, medium);
     }
 
-    private void text(Canvas cv, String s, float x, float y, float size, int col, Paint.Align al, Typeface f) {
+    void text(Canvas cv, String s, float x, float y, float size, int col, Paint.Align al, Typeface f) {
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
         p.setTypeface(f);
@@ -475,7 +490,7 @@ final class AiThemes {
     }
 
     /** No reading: a short dim line. */
-    private void dash(Canvas cv, float x, float y, float width) {
+    void dash(Canvas cv, float x, float y, float width) {
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
@@ -485,21 +500,21 @@ final class AiThemes {
         p.setStrokeCap(Paint.Cap.BUTT);
     }
 
-    private static boolean missing(double v) { return Double.isNaN(v) || v < -1e6 || v == -1; }
+    static boolean missing(double v) { return Double.isNaN(v) || v < -1e6 || v == -1; }
 
-    private static float fraction(double v, double max) { return v < 0 ? 0 : (float) Math.min(1, v / max); }
+    static float fraction(double v, double max) { return v < 0 ? 0 : (float) Math.min(1, v / max); }
 
-    private static float energy(State s) {
+    static float energy(State s) {
         float a = fraction(s.speed, 140);
         float b = Double.isNaN(s.power) ? 0 : (float) Math.min(1, Math.abs(s.power) / 120);
         return Math.max(a, b);
     }
 
-    private static float ease(float x) { float q = 1 - Math.max(0, Math.min(1, x)); return 1 - q * q * q; }
+    static float ease(float x) { float q = 1 - Math.max(0, Math.min(1, x)); return 1 - q * q * q; }
 
     static int a(int color, int alpha) { return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, alpha)) << 24); }
 
-    private static int mix(int a, int b, float f) {
+    static int mix(int a, int b, float f) {
         int rr = Math.round(((a >> 16) & 255) * (1 - f) + ((b >> 16) & 255) * f);
         int gg = Math.round(((a >> 8) & 255) * (1 - f) + ((b >> 8) & 255) * f);
         int bb = Math.round((a & 255) * (1 - f) + (b & 255) * f);

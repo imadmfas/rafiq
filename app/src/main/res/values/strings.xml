@@ -500,4 +500,6 @@
     <string name="log_hide_private_off">The whole log is shown. It includes what you said and asked for. Share it only with people you trust.</string>
     <string name="climate_service_desc">يتيح لتطبيق «بي واي دي الموصل بلس» التحكّم بالمكيف وبعض عناصر السيارة عبر الضغط الآلي على شاشة المناخ الأصلية، والتقاط بنية الواجهة لإعداد الأزرار. فعّله بنفسك، ولا يعمل إلا بعد ذلك.</string>
     <string name="banner_driving_data">Car data</string>
+    <string name="offline_title">Assistant without internet</string>
+    <string name="offline_desc">Understands your commands inside the car itself, with no key and no internet. Turn it off to use Gemini with your own key.</string>
 </resources>

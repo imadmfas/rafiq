@@ -28,6 +28,7 @@ import com.bydassistantng.ui.MainActivity
 import com.bydassistantng.R
 import com.bydassistantng.util.AdbHelper
 import com.bydassistantng.util.AppLanguage
+import com.bydassistantng.offline.LocalAssistant
 import com.bydassistantng.util.AppLogger
 import com.bydassistantng.util.WheelKeys
 import com.bydassistantng.util.hasMicPermission
@@ -86,6 +87,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     @Inject lateinit var conversationController: ConversationController
     @Inject lateinit var liveConversationController: LiveConversationController
     @Inject lateinit var ttsEngine: TextToSpeechEngine
+    @Inject lateinit var localAssistant: LocalAssistant
     @Inject lateinit var earcons: Earcons
     @Inject lateinit var liveBroadcast: LiveBroadcast
     @Inject lateinit var carLink: ShellHelperVehicleController
@@ -121,6 +123,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
         super.onServiceConnected()
         instance = this
         scope.launch { preferencesRepository.triggerKeyCode.collect { triggerKeyCode = it } }
+        scope.launch { preferencesRepository.offlineAssistant.collect { if (it) localAssistant.warmUp() } }
         scope.launch { preferencesRepository.liveBroadcastEnabled.collect { liveSettingOn = it } }
         scope.launch { preferencesRepository.exteriorSpeakerEnabled.collect { exteriorSettingOn = it } }
         scope.launch { preferencesRepository.vehicleControlEnabled.collect { vehicleControlOn = it } }
@@ -192,6 +195,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
         broadcastChoices.hide()
         broadcastMeter.hide()
         audioRecorder.cancel()
+        localAssistant.stop()
         liveConversationController.close()
         scope.cancel()
         super.onDestroy()
@@ -200,7 +204,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     // ── Greeting ─────────────────────────────────────────────────────────────────────────────
 
     override val busy: Boolean
-        get() = liveConversationController.inConversation || audioRecorder.isRecording || startJob?.isActive == true || liveBroadcast.isActive
+        get() = localAssistant.active || liveConversationController.inConversation || audioRecorder.isRecording || startJob?.isActive == true || liveBroadcast.isActive
 
     /**
      * Opens a conversation with the assistant speaking first (see [com.bydassistantng.greeting.GreetingCoordinator]).
@@ -213,6 +217,10 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             return@withContext GreetResult.NO
         }
         if (!preferencesRepository.onboardingCompleted.first()) return@withContext GreetResult.NO
+        if (preferencesRepository.offlineAssistant.first()) {
+            localAssistant.greet { status -> handleStatus(status) }
+            return@withContext GreetResult.STARTED
+        }
         banner.show(BannerMode.CONNECTING)
         // Registered as the turn being started, so a press while it connects is ignored as for any other start.
         val start = scope.async { liveConversationController.start(opening, speaker) { status -> handleStatus(status) } }
@@ -397,6 +405,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
      */
     private fun onTriggerPressed() {
         when {
+            localAssistant.active -> localAssistant.stop()
             liveConversationController.inConversation -> liveConversationController.endConversation()
             audioRecorder.isRecording -> {
                 val file = audioRecorder.stop()
@@ -435,6 +444,11 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
                 return@launch
             }
 
+            if (preferencesRepository.offlineAssistant.first()) {
+                localAssistant.start { status -> handleStatus(status) }
+                return@launch
+            }
+
             val liveStarted = liveConversationController.start { status -> handleStatus(status) }
             if (liveStarted) {
                 // The Live controller plays the listening tone itself (and the others).
@@ -446,6 +460,11 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             // internet and key, and would first record 15 seconds of the user talking before saying so.
             val failure = liveConversationController.lastStartFailure
             if (failure != StartFailure.OTHER && failure != StartFailure.NONE) {
+                if (failure == StartFailure.NO_NETWORK || failure == StartFailure.NO_API_KEY) {
+                    AppLogger.log(TAG, "Live unavailable ($failure) — the assistant inside the car takes this one")
+                    localAssistant.start { status -> handleStatus(status) }
+                    return@launch
+                }
                 AppLogger.log(TAG, "Live unavailable ($failure) — telling the user instead of falling back")
                 signalFailure(liveConversationController.lastStartMessage, offline = failure == StartFailure.NO_NETWORK)
                 return@launch

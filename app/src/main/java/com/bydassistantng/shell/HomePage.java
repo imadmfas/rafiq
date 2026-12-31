@@ -56,7 +56,7 @@ public class HomePage implements Page {
         root.addView(top);
 
         cluster = new ClusterView(a);
-        cluster.setStyle(Ui.prefs(a).getInt("cluster_style", 0));
+        cluster.setStyle(ClusterView.styleOf(a));
         cluster.setLive(true, Ui.prefs(a).getBoolean("lite_mode", false));
         root.addView(cluster, new LinearLayout.LayoutParams(-1, 0, 1f));
 
@@ -155,11 +155,12 @@ public class HomePage implements Page {
     }
 
     private void pickStyle() {
-        String[] names = ClusterView.STYLE_NAMES;
+        String[] names = new String[ClusterView.GALLERY.length];
+        for (int i = 0; i < names.length; i++) names[i] = ClusterView.STYLE_NAMES[ClusterView.GALLERY[i]];
         new android.app.AlertDialog.Builder(a)
                 .setTitle("شكل الواجهة")
                 .setItems(names, (d, which) -> {
-                    Ui.prefs(a).edit().putInt("cluster_style", which).apply();
+                    Ui.prefs(a).edit().putInt("cluster_style", ClusterView.GALLERY[which]).apply();
                     // The colours of the whole shell go with the design.
                     a.rebuild();
                 })
@@ -171,8 +172,9 @@ public class HomePage implements Page {
             String date = new SimpleDateFormat("EEE d MMM", new Locale("ar")).format(new Date());
             String time = new SimpleDateFormat(Ui.prefs(a).getBoolean("clock_24", false) ? "HH:mm" : "hh:mm a", Locale.US).format(new Date());
             CarData.Snapshot s = ShellActivity.latest;
-            String temp = (s != null && s.outTemp != null) ? "  //  " + Math.round(s.outTemp) + "°C" : "";
-            header.setText(date + "  //  " + time + temp);
+            String temp = (s != null && s.outTemp != null) ? Math.round(s.outTemp) + "°C" : "";
+            // Each part keeps its own direction, or the clock and the degrees change places in the Arabic line.
+            header.setText("\u2067" + date + "\u2069  //  \u2066" + time + "\u2069" + (temp.isEmpty() ? "" : "  //  \u2066" + temp + "\u2069"));
             refreshTrack();
             h.postDelayed(this, 5000);
         }
@@ -203,7 +205,7 @@ public class HomePage implements Page {
     @Override public View view() { return root; }
 
     @Override public void onShow() {
-        cluster.setStyle(Ui.prefs(a).getInt("cluster_style", 0));
+        cluster.setStyle(ClusterView.styleOf(a));
         cluster.setLive(true, Ui.prefs(a).getBoolean("lite_mode", false));
         h.post(tick);
     }

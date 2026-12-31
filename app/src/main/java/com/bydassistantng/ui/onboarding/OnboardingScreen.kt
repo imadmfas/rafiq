@@ -128,7 +128,7 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
         buildList {
             add(SetupStep.LANGUAGE)
             add(SetupStep.MICROPHONE)
-            add(SetupStep.KEY)
+            // No key step: the assistant works without one. The online assistant and its key are in the settings.
             add(SetupStep.WHEEL)
             if (DilinkAutoStart.isDilink()) add(SetupStep.AUTOSTART)
             add(SetupStep.DONE)

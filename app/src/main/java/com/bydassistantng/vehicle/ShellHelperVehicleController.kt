@@ -72,6 +72,12 @@ class ShellHelperVehicleController @Inject constructor(
      */
     @Volatile var idleCloseMs: Long = IDLE_CLOSE_MS
 
+    /**
+     * The helper is reached over a socket, which Android does not allow on the main thread: a voice turn that runs there (the
+     * classic one does) would otherwise take the app down (seen on the car, 2026-12-31).
+     */
+    private suspend fun <T> onIo(work: suspend () -> T): T = withContext(Dispatchers.IO) { mutex.withLock { work() } }
+
     /** Starts the helper in the background if it isn't running. Never blocks or throws. */
     fun warmUp() {
         scope.launch {
@@ -90,7 +96,7 @@ class ShellHelperVehicleController @Inject constructor(
             return VehicleDispatchResult.Failure(VehicleDispatchError.INVALID_ARGUMENT, "Unsafe command id '${command.id}'")
         }
 
-        return mutex.withLock {
+        return onIo {
             try {
                 // One retry, and only when the stream was found dead: a command is never re-sent after
                 // the helper already answered it.
@@ -108,7 +114,7 @@ class ShellHelperVehicleController @Inject constructor(
         }
     }
 
-    override suspend fun query(query: VehicleQuery): VehicleDispatchResult = mutex.withLock {
+    override suspend fun query(query: VehicleQuery): VehicleDispatchResult = onIo {
         try {
             sendLine("query ${query.id}") ?: run {
                 AppLogger.log(TAG, "Helper connection was lost — restarting it")
@@ -123,7 +129,7 @@ class ShellHelperVehicleController @Inject constructor(
         }
     }
 
-    override suspend fun passengerScreen(command: String): VehicleDispatchResult = mutex.withLock {
+    override suspend fun passengerScreen(command: String): VehicleDispatchResult = onIo {
         val line = "fse $command"
         try {
             sendLine(line) ?: run {
@@ -143,7 +149,7 @@ class ShellHelperVehicleController @Inject constructor(
      * One instrument-cluster command. Opening takes the helper several seconds (it turns BYD Maps on, waits for it,
      * and keeps the app in front until the map app has settled), so it is given a long answer time of its own.
      */
-    override suspend fun clusterScreen(command: String): VehicleDispatchResult = mutex.withLock {
+    override suspend fun clusterScreen(command: String): VehicleDispatchResult = onIo {
         val line = "cluster $command"
         try {
             sendLine(line, CLUSTER_COMMAND_TIMEOUT_MS) ?: run {
@@ -165,7 +171,7 @@ class ShellHelperVehicleController @Inject constructor(
      */
     internal suspend fun requestDriveMode(value: Int): VehicleDispatchResult? {
         val line = "${DriveModeCommand.NAME} set $value"
-        return mutex.withLock {
+        return onIo {
             try {
                 sendLine(line) ?: run {
                     AppLogger.log(TAG, "Helper connection was lost — restarting it")

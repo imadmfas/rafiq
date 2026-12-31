@@ -27,20 +27,16 @@ jobs:
             git -C "$DST" checkout c331e9c
           fi
           ls "$DST/include/whisper.h"
-      - name: Fetch Whisper model (bundled offline STT)
-        run: |
-          set -e
-          MDIR=app/src/main/assets/models
-          mkdir -p "$MDIR"
-          OUT="$MDIR/ggml-tiny-q8_0.bin"
-          if [ ! -s "$OUT" ]; then
-            curl -fL --retry 3 -o "$OUT" \
-              https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q8_0.bin
-          fi
-          echo "model size: $(du -m "$OUT" | cut -f1) MB"
-          test "$(stat -c%s "$OUT")" -gt 30000000
+      - uses: actions/cache@v4
+        with:
+          path: |
+            app/libs/sherpa-onnx.aar
+            app/src/main/assets/offline
+          key: offline-speech-${{ hashFiles('tools/fetch_offline_speech.sh') }}
+      - name: Fetch the offline speech library, model and voice
+        run: bash tools/fetch_offline_speech.sh
       - name: Check the climate screen and the assistant's instructions
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --tests '*ClimateScreenTest' --tests '*AssistantSetupTest' --tests '*NearNamesTest' --tests '*CarDiagnosticsTest' --tests '*DrivingDataTest' --tests '*ReadCarToolTest'
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --tests '*ClimateScreenTest' --tests '*AssistantSetupTest' --tests '*NearNamesTest' --tests '*CarDiagnosticsTest' --tests '*DrivingDataTest' --tests '*ReadCarToolTest' --tests '*CommandParserTest' --tests '*StringResourcesTest'
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4

@@ -20,10 +20,13 @@ import java.util.Locale;
  */
 public class ClusterView extends View {
 
-    public static final String[] STYLE_NAMES = {"Tunnel", "Vector", "Turbo", "Hyper Sport", "دائري كلاسيكي", "عربي", "فاخر ذهبي", "Minimal",
-            "نواة", "عصبي", "شفق", "مدار", "موجة", "نجمة بابل"};
-    /** Group of each style for the gallery filter: 0 designs, 1 Arabic, 2 sport, 3 luxury, 4 living themes. */
-    public static final int[] STYLE_GROUP = {0, 2, 2, 2, 0, 1, 3, 0, 4, 4, 4, 4, 4, 4};
+    public static final String[] STYLE_NAMES = {"النفق", "Vector", "Turbo", "Hyper Sport", "دائري كلاسيكي", "عربي", "فاخر ذهبي", "Minimal",
+            "نواة", "عصبي", "شفق", "مدار", "موجة", "نجمة بابل",
+            "جناح", "أوتوبان", "نصل", "حلبة", "ملكي", "تيتان"};
+    /** The designs offered, in order. The rest were the tunnel again in other colours: it now takes any colour (see styleOf). */
+    public static final int[] GALLERY = {14, 15, 16, 17, 18, 19, 8, 9, 10, 11, 12, 13, 0, 4};
+    /** Group of each style for the gallery filter: 0 classic, 3 luxury, 4 living themes. */
+    public static final int[] STYLE_GROUP = {0, 2, 2, 2, 0, 1, 3, 0, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3};
     /** From this style on, the style is a living theme (see AiThemes) that also gives the whole shell its colours. */
     public static final int LIVING = 8;
 
@@ -41,15 +44,33 @@ public class ClusterView extends View {
         setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
+    /** The design in use. One of the former copies of the tunnel becomes the tunnel, in the colour that copy had. */
+    public static int styleOf(Context c) {
+        android.content.SharedPreferences p = Ui.prefs(c);
+        int s = p.getInt("cluster_style", 0);
+        if (s <= 0 || s == 4 || s >= LIVING) return Math.min(s, STYLE_NAMES.length - 1);
+        int[] was = {0, 0xFF22D3EE, 0xFFFACC15, 0xFFFF7A1A, 0, 0xFF34D399, 0xFFE7C66B, 0xFFE5E7EB};
+        p.edit().putInt("cluster_style", 0).putInt("tunnel_color", was[s]).putBoolean("tunnel_arabic", s == 5).apply();
+        return 0;
+    }
+
+    public static int tunnelColor(Context c) { return Ui.prefs(c).getInt("tunnel_color", 0xFFFF2E88); }
+
+    private int tint = 0xFFFF2E88;
+
+    /** The colour of the tunnel and the round dial. */
+    public void setTint(int color) { tint = color; invalidate(); }
+
     public void setStyle(int s) {
+        tint = tunnelColor(getContext());
         style = Math.max(0, Math.min(STYLE_NAMES.length - 1, s));
-        arabicDigits = style == 5;
+        arabicDigits = style == 0 && Ui.prefs(getContext()).getBoolean("tunnel_arabic", false);
         if (live) { ai.intro = 0f; introFrom = SystemClock.uptimeMillis(); }
         invalidate();
     }
 
     // ---- living themes ----
-    private final AiThemes themes = new AiThemes();
+    private final AiThemes themes = new LuxThemes();
     private final AiThemes.State ai = new AiThemes.State();
     private boolean live, still;
     private long lastFrame, introFrom;
@@ -76,6 +97,7 @@ public class ClusterView extends View {
         boolean driving = speed > 5;
         if (moving) {
             seconds += dt * (driving ? 0.35 : 1.0);
+            ai.travel += dt * AiThemes.energy(ai) * (driving ? 0.5 : 1.0);
             ai.intro = driving ? 1f : Math.min(1f, (now - introFrom) / 1100f);
         } else ai.intro = 1f;
         float k = moving ? 1 - (float) Math.exp(-dt * 7) : 1f;
@@ -120,16 +142,8 @@ public class ClusterView extends View {
     }
 
     private int[] colors() {
-        switch (style) {
-            case 1: return new int[]{0xFF22D3EE, 0xFF0EA5E9, 0xFF0B1A2C};
-            case 2: return new int[]{0xFFFACC15, 0xFFEAB308, 0xFF1A1708};
-            case 3: return new int[]{0xFFFF7A1A, 0xFFEF4444, 0xFF1C0F0B};
-            case 4: return new int[]{0xFF60A5FA, 0xFF3B82F6, 0xFF0D1626};
-            case 5: return new int[]{0xFF34D399, 0xFF10B981, 0xFF0A1A14};
-            case 6: return new int[]{0xFFE7C66B, 0xFFB8862E, 0xFF17120A};
-            case 7: return new int[]{0xFFE5E7EB, 0xFF94A3B8, 0xFF0F1420};
-            default: return new int[]{0xFFFF2E88, 0xFFE11D74, 0xFF1A0D18};
-        }
+        int r = (tint >> 16) & 255, g = (tint >> 8) & 255, b = tint & 255;
+        return new int[]{tint, tint, 0xFF000000 | (10 + r / 12) << 16 | (10 + g / 12) << 8 | (14 + b / 12)};
     }
 
     private String num(String s) {
@@ -189,7 +203,7 @@ public class ClusterView extends View {
         p.setColor(col[0]);
         p.setTextSize(11 * d);
         p.setLetterSpacing(0.3f);
-        cv.drawText(style == 5 ? "قيادة" : "DRIVE", cx, top + h * 0.12f, p);
+        cv.drawText(arabicDigits ? "قيادة" : "DRIVE", cx, top + h * 0.12f, p);
         p.setLetterSpacing(0f);
         p.setColor(0xFFFFFFFF);
         p.setTextSize(h * 0.26f);
@@ -197,7 +211,7 @@ public class ClusterView extends View {
         cv.drawText(num(sp), cx, top + h * 0.50f, p);
         p.setTextSize(10 * d);
         p.setColor(0xFFB8C2D3);
-        cv.drawText(style == 5 ? "كم/س" : "KM/H", cx, top + h * 0.62f, p);
+        cv.drawText(arabicDigits ? "كم/س" : "KM/H", cx, top + h * 0.62f, p);
 
         // gear letters
         String[] gears = {"P", "R", "N", "D"};
@@ -214,15 +228,15 @@ public class ClusterView extends View {
 
         // ---- side panels ----
         float pw = w * 0.28f, ph = h * 0.40f, gap = h * 0.06f;
-        panel(cv, d, col, w * 0.03f, top, pw, ph, style == 5 ? "٠-١٠٠ كم/س" : "0-100 KM/H",
+        panel(cv, d, col, w * 0.03f, top, pw, ph, arabicDigits ? "٠-١٠٠ كم/س" : "0-100 KM/H",
                 zeroTo100 < 0 ? "—" : String.format(Locale.US, "%.1f", zeroTo100), "s",
-                style == 5 ? "انطلاق من الوقوف" : "STANDING START", -1);
-        panel(cv, d, col, w * 0.03f, top + ph + gap, pw, ph, style == 5 ? "القدرة" : "POWER",
+                arabicDigits ? "انطلاق من الوقوف" : "STANDING START", -1);
+        panel(cv, d, col, w * 0.03f, top + ph + gap, pw, ph, arabicDigits ? "القدرة" : "POWER",
                 Double.isNaN(power) ? "—" : ((power > 0 ? "+" : "") + Math.round(power)), "kW",
-                Double.isNaN(peak) ? "" : ((style == 5 ? "الذروة " : "PEAK ") + Math.round(peak) + " kW"), -1);
-        panel(cv, d, col, w * 0.69f, top, pw, ph, style == 5 ? "البطارية" : "BATTERY",
+                Double.isNaN(peak) ? "" : ((arabicDigits ? "الذروة " : "PEAK ") + Math.round(peak) + " kW"), -1);
+        panel(cv, d, col, w * 0.69f, top, pw, ph, arabicDigits ? "البطارية" : "BATTERY",
                 soc < 0 ? "—" : String.valueOf(Math.round(soc)), "%", null, soc < 0 ? 0 : soc / 100.0);
-        panel(cv, d, col, w * 0.69f, top + ph + gap, pw, ph, style == 5 ? "المدى" : "RANGE",
+        panel(cv, d, col, w * 0.69f, top + ph + gap, pw, ph, arabicDigits ? "المدى" : "RANGE",
                 range < 0 ? "—" : String.valueOf(Math.round(range)), "km", null, -1);
     }
 
@@ -231,7 +245,7 @@ public class ClusterView extends View {
         r.set(x, y, x + pw, y + ph);
         p.setStyle(Paint.Style.FILL);
         p.setColor(0x14FFFFFF);
-        float rad = style == 3 || style == 1 ? 4 * d : 12 * d;
+        float rad = 12 * d;
         cv.drawRoundRect(r, rad, rad, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1 * d);

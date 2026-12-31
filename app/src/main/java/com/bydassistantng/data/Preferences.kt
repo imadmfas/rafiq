@@ -62,6 +62,7 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
         val BARGE_IN_ENABLED = booleanPreferencesKey("barge_in_enabled")
         val ARABIC_DIALECT = stringPreferencesKey("arabic_dialect")
         val ASSISTANT_VOICE = stringPreferencesKey("assistant_voice")
+        val OFFLINE_ASSISTANT = booleanPreferencesKey("offline_assistant")
         val WEB_SEARCH_ENABLED = booleanPreferencesKey("web_search_enabled")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val AUTO_START_VISITED_AT = longPreferencesKey("auto_start_visited_at")
@@ -104,6 +105,12 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
     }
     suspend fun setAssistantLanguage(language: AssistantLanguage) {
         dataStore.edit { it[Keys.ASSISTANT_LANGUAGE] = language.name }
+    }
+
+    /** The assistant works inside the car: no internet, no key, nothing used up. Off: Gemini, with the user's key. */
+    val offlineAssistant: Flow<Boolean> = dataStore.data.map { it[Keys.OFFLINE_ASSISTANT] ?: true }
+    suspend fun setOfflineAssistant(on: Boolean) {
+        dataStore.edit { it[Keys.OFFLINE_ASSISTANT] = on }
     }
 
     val arabicDialect: Flow<ArabicDialect> = dataStore.data.map { prefs ->

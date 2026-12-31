@@ -57,6 +57,7 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
     val arabicDialect by viewModel.arabicDialect.collectAsState()
     val assistantVoice by viewModel.assistantVoice.collectAsState()
     val webSearchEnabled by viewModel.webSearchEnabled.collectAsState()
+    val offlineAssistant by viewModel.offlineAssistant.collectAsState()
     val greetingEnabled by viewModel.greetingEnabled.collectAsState()
     val autoStartConfirmed = autoStartConfirmed(viewModel)
     val greetingSpeaker by viewModel.greetingSpeaker.collectAsState()
@@ -120,6 +121,15 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         SettingsSection(stringResource(R.string.group_setup)) {
             row {
+                SwitchSetting(
+                    title = stringResource(R.string.offline_title),
+                    subtitle = stringResource(R.string.offline_desc),
+                    checked = offlineAssistant,
+                    onCheckedChange = { viewModel.setOfflineAssistant(it) },
+                )
+            }
+            // The key belongs to the online assistant only.
+            if (!offlineAssistant) row {
                 val open = {
                     viewModel.clearApiKeyMessage()
                     showApiKey = true

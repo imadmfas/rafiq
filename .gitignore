@@ -178,3 +178,7 @@ signing.properties
 # Vendored at CI time (pinned), not committed
 app/src/main/cpp/whisper/
 app/src/main/assets/models/*.bin
+
+# Offline speech: fetched by tools/fetch_offline_speech.sh
+app/libs/sherpa-onnx.aar
+app/src/main/assets/offline/

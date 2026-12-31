@@ -16,12 +16,14 @@ import com.bydassistantng.gemini.LiveConversationController
 import com.bydassistantng.gemini.TurnStatus
 import com.bydassistantng.update.UpdateManager
 import com.bydassistantng.update.UpdateState
+import com.bydassistantng.offline.LocalAssistant
 import com.bydassistantng.util.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -53,7 +55,8 @@ class HomeViewModel @Inject constructor(
     private val conversationController: ConversationController,
     private val liveConversationController: LiveConversationController,
     private val ttsEngine: TextToSpeechEngine,
-    preferencesRepository: PreferencesRepository,
+    private val preferencesRepository: PreferencesRepository,
+    private val localAssistant: LocalAssistant,
     private val updateManager: UpdateManager,
     private val liveBroadcast: LiveBroadcast,
     @ApplicationContext private val context: Context,
@@ -80,6 +83,7 @@ class HomeViewModel @Inject constructor(
         }
         when {
             // A tap ends a conversation in progress, whatever stage it's at; otherwise it starts one.
+            localAssistant.active -> localAssistant.stop()
             liveConversationController.inConversation -> liveConversationController.endConversation()
             audioRecorder.isRecording -> stopClassicRecordingAndRunTurn()
             else -> startNewTurn()
@@ -88,6 +92,10 @@ class HomeViewModel @Inject constructor(
 
     private fun startNewTurn() {
         viewModelScope.launch {
+            if (preferencesRepository.offlineAssistant.first()) {
+                localAssistant.start { status -> handleLiveStatus(status) }
+                return@launch
+            }
             _uiState.value = HomeUiState.Connecting
             val liveStarted = liveConversationController.start { status -> handleLiveStatus(status) }
             if (liveStarted) {

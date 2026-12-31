@@ -131,18 +131,17 @@ public class ShellActivity extends Activity implements LocationListener {
         clock = Ui.text(this, "", 16, Ui.TEXT, true);
         bar.addView(clock, Ui.weight(1));
 
-        String[] glyphs = {"⌂", "◉", "▦", "▥", "⚙"};
         String[] names = {"الرئيسية", "الصوت", "التطبيقات", "الإحصائيات", "الإعدادات"};
         LinearLayout mid = Ui.row(this);
         for (int i = 0; i < 5; i++) {
             final int idx = i;
-            TextView t = Ui.text(this, glyphs[i], 20, Ui.TEXT, true);
+            TextView t = Ui.text(this, names[i], 14, Ui.TEXT, true);
             t.setGravity(Gravity.CENTER);
-            t.setContentDescription(names[i]);
+            t.setSingleLine(true);
             t.setOnClickListener(v -> show(idx));
             Ui.springy(t);
             tabs[i] = t;
-            LinearLayout.LayoutParams l = Ui.lp(Ui.dp(this, 64), Ui.dp(this, 40));
+            LinearLayout.LayoutParams l = Ui.lp(Ui.dp(this, 92), Ui.dp(this, 40));
             l.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
             mid.addView(t, l);
         }
