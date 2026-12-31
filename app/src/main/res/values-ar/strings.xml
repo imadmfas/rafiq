@@ -500,4 +500,5 @@
     <string name="banner_driving_data">بيانات السيارة</string>
     <string name="offline_title">مساعد بلا إنترنت</string>
     <string name="offline_desc">يفهم أوامرك داخل السيارة نفسها، بلا مفتاح ولا إنترنت ولا رصيد. أطفئه إذا أردت Gemini بمفتاحك.</string>
+    <string name="climate_service_desc">تضغط أزرار شاشة المكيف في السيارة نيابةً عنك عندما لا تسمح السيارة بالأمر المباشر.</string>
 </resources>

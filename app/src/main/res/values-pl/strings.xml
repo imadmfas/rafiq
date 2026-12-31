@@ -500,4 +500,5 @@
     <string name="banner_driving_data">Dane samochodu</string>
     <string name="offline_title">Asystent bez internetu</string>
     <string name="offline_desc">Rozumie polecenia w samochodzie, bez klucza i internetu. Wyłącz, aby używać Gemini z własnym kluczem.</string>
+    <string name="climate_service_desc">Naciska za Ciebie przyciski na ekranie klimatyzacji, gdy samochód nie przyjmuje bezpośredniego polecenia.</string>
 </resources>

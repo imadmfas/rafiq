@@ -504,4 +504,5 @@
     <string name="banner_driving_data">Data mobil</string>
     <string name="offline_title">Asisten tanpa internet</string>
     <string name="offline_desc">Memahami perintah langsung di mobil, tanpa kunci dan internet. Matikan untuk memakai Gemini dengan kunci Anda.</string>
+    <string name="climate_service_desc">Menekan tombol di layar AC mobil untuk Anda saat mobil menolak perintah langsung.</string>
 </resources>
