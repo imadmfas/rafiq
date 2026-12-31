@@ -287,6 +287,7 @@ object VehicleFunctionDispatcher {
             ReadCarTool.What.OUTSIDE_TEMPERATURE -> R.string.banner_outside_temperature
             ReadCarTool.What.INSIDE_TEMPERATURE -> R.string.banner_inside_temperature
             ReadCarTool.What.AIR_QUALITY -> R.string.banner_air_quality
+            ReadCarTool.What.DRIVING_DATA -> R.string.banner_driving_data
         }
         onDispatching(AppLanguage.string(context, banner))
         if (!vehicleControlEnabled) return SwitchedOffFeatures.toolAnswer(SwitchedOff(SwitchableFeature.VEHICLE_CONTROL, SettingsPaths.of(context, SwitchableFeature.VEHICLE_CONTROL)))

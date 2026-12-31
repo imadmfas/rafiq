@@ -60,7 +60,8 @@ object VehicleShellHelper {
             val peek = runCatching { controller.peekReport(seen.table) }.getOrNull()
             val speed = runCatching { controller.speedReport() }.getOrNull()
             val details = runCatching { CarDiagnostics.describe(seen.readings, seen.properties, seen.table, seen.acRoute, permissions, native, peek, speed) }
-                .getOrElse { "diagnostics unavailable: $it" }
+                .getOrElse { "diagnostics unavailable: $it" } +
+                (runCatching { controller.drivingDataReport(seen.table) }.getOrNull()?.let { " scan.driving=$it" } ?: "")
             emit(HelperProtocol.ready(seen.platform, VehicleCommandRegistry.unavailable.keys, details))
             val input = System.`in`.bufferedReader()
             // Ends when the app closes its end of the ADB stream (or dies).

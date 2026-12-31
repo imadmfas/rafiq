@@ -1,5 +1,6 @@
 package com.bydassistantng.vehicle
 
+import com.bydassistantng.shell.CarData
 import android.content.Context
 import android.os.IBinder
 import android.os.Parcel
@@ -65,7 +66,43 @@ class ReflectionVehicleController(private val context: Context) : VehicleControl
             VehicleQuery.DRIVER_PRESENCE -> readDriverPresence()
             // Not the car's own services: Android's location report, which the shell this runs as may read.
             VehicleQuery.LOCATION -> CarLinkLocation.read()
+            VehicleQuery.DRIVING_DATA -> readDrivingData()
         }
+    }
+
+    /** What the car's own classes give this process, with the outside temperature and the drive mode by the routes that work here. */
+    private suspend fun readDrivingData(): VehicleDispatchResult = try {
+        val car = CarData.readDirect(context)
+        val outside = (readOutsideTemperature() as? VehicleDispatchResult.Success)?.note
+            ?.let { OutsideTemperatureTool.parse(it) }?.takeIf { it.unitCode == 1 }?.celsius
+        VehicleDispatchResult.Success(
+            DrivingData(
+                speed = car.speed, battery = car.soc, electricRange = car.evRange, fuelRange = car.fuelRange, fuel = car.fuelPct,
+                engineRpm = car.rpm, powerKw = car.powerKw, lowVoltage = car.lvVolt, odometer = car.odo, fuelUse = car.instCons,
+                outside = outside?.toDouble() ?: car.outTemp, gear = car.gear, driveMode = readDriveMode(), problems = CarData.problems(),
+            ).encode(),
+        )
+    } catch (t: Throwable) {
+        queryFailure(t)
+    }
+
+    private val targetModeId: Int? by lazy { CarFeatureIds.idOf(DriveModeControl.FEATURE_GROUP, DriveModeControl.TARGET_NAME) }
+
+    /** The drive mode the car reports, by its own name; null where it gives none or one this app does not know. */
+    private fun readDriveMode(): String? = try {
+        val id = targetModeId
+        val service = nativeOrNull()
+        if (id == null || service == null) null
+        else NativeAnswer.readValue(service.getInt(DriveModeControl.DEVICE_TYPE, id))?.let { DriveModeControl.nameOf(it) }?.lowercase()
+    } catch (_: Exception) {
+        null
+    }
+
+    /** For the log: what the car's service answers for the states that look like driving data (see [DrivingData.scan]). */
+    internal fun drivingDataReport(table: Map<String, Int>?): String? {
+        if (table == null || !NativeRoute.fallBack(NativeMode.current())) return null
+        val service = nativeOrNull() ?: return null
+        return DrivingData.scan(table) { deviceType, id -> NativeAnswer.rawValue(service.getInt(deviceType, id)) }
     }
 
     /** The outside air temperature from the cluster, and the unit the cluster shows it in. */

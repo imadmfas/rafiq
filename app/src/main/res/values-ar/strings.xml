@@ -461,7 +461,7 @@
     <string name="setup_notif_desc">ليخبرك التطبيق عند توفر إصدار جديد.</string>
     <string name="setup_notif_button">سماح</string>
     <string name="setup_key_title">مفتاح Gemini API</string>
-    <string name="setup_key_body">Gemini هو الذكاء الاصطناعي الذي يستمع ويجيب. الصق مفتاحاً من Google AI Studio.</string>
+    <string name="setup_key_body">Gemini هو الذكاء الاصطناعي الذي يستمع ويجيب. يمكنك تخطّي هذه الخطوة وإضافة المفتاح لاحقًا من الإعدادات. إلى ذلك الحين لا يعمل المساعد الصوتي، ويعمل باقي التطبيق.</string>
     <string name="setup_wheel_title">زر المقود</string>
     <string name="setup_wheel_body">ابدأ المساعد وأوقفه بزر الميكروفون في المقود دون لمس الشاشة.</string>
     <string name="setup_wheel_on">يعمل. زر الميكروفون في المقود يبدأ الاستماع ويوقفه.</string>
@@ -475,7 +475,7 @@
     <string name="setup_autostart_opened">تم فتحها. تأكد أن المفتاح مُطفأ.</string>
     <string name="setup_done_title">كل شيء جاهز</string>
     <string name="setup_done_body">هذه حالة الإعدادات. يمكنك تغيير أي منها لاحقاً من الإعدادات.</string>
-    <string name="setup_sum_needed">لا يزال مطلوباً</string>
+    <string name="setup_sum_needed">لم يُضف بعد: يحتاجه المساعد الصوتي</string>
     <string name="setup_sum_wheel_off">متوقف. زر الميكروفون على الشاشة يعمل رغم ذلك.</string>
     <string name="setup_sum_autostart_yes">فُتحت. تأكد أن المفتاح مُطفأ.</string>
     <string name="setup_sum_autostart_no">لم يتم. قد يتوقف المساعد بعد إعادة تشغيل السيارة.</string>
@@ -497,4 +497,5 @@
     <string name="log_hide_private">إخفاء المعلومات الخاصة</string>
     <string name="log_hide_private_on">يتم هنا استبدال ما قلته وما طلبته والأماكن وأسماء الأغاني والمفاتيح وعناوين البريد الإلكتروني وأرقام الهاتف وعناوين الشبكة، وكذلك في ما تشاركه وما تحفظه.</string>
     <string name="log_hide_private_off">يُعرض السجل كاملًا، وهو يتضمن ما قلته وما طلبته. شاركه فقط مع من تثق بهم.</string>
+    <string name="banner_driving_data">بيانات السيارة</string>
 </resources>

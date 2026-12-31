@@ -22,6 +22,7 @@ public final class CarData {
     public static final class Snapshot {
         public Double speed, soc, evRange, fuelRange, fuelPct, rpm, powerKw, lvVolt, odo, instCons, outTemp;
         public Integer gear; // 1 P, 2 R, 3 N, 4 D
+        public String driveMode; // "eco", "normal", "sport"...
         public long at;
 
         public String gearLetter() {
@@ -36,13 +37,36 @@ public final class CarData {
         }
     }
 
+    /** The newest readings, from the helper (see CarFeed); on a car that lets the app read by itself, directly. Never waits. */
     public static Snapshot read(Context c) {
+        Snapshot fed = CarFeed.latest(c);
+        return fed != null ? fed : readDirect(c);
+    }
+
+    /** Which device classes could not be used and why, for the log. */
+    public static String problems() {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, String> e : PROBLEMS.entrySet()) b.append(b.length() == 0 ? "" : "; ").append(e.getKey()).append(": ").append(e.getValue());
+        return b.length() == 0 ? null : b.toString();
+    }
+
+    private static final Map<String, String> PROBLEMS = new java.util.TreeMap<>();
+
+    private static void problem(String what, Throwable t) {
+        Throwable r = t;
+        while (r.getCause() != null && r.getCause() != r) r = r.getCause();
+        String m = r.getClass().getSimpleName() + (r.getMessage() == null ? "" : " " + r.getMessage());
+        PROBLEMS.put(what, m.length() > 140 ? m.substring(0, 140) : m);
+    }
+
+    /** Reads the car's device classes in this process: the helper's, where the car allows it. */
+    public static Snapshot readDirect(Context c) {
         Snapshot s = new Snapshot();
         s.at = System.currentTimeMillis();
         s.speed = range(num(c, "speed.BYDAutoSpeedDevice", "getCurrentSpeed"), 0, 300);
         s.soc = range(num(c, "statistic.BYDAutoStatisticDevice", "getElecPercentageValue", "getSOCBatteryPercentage"), 0, 100);
         if (s.soc == null) s.soc = range(num(c, "energy.BYDAutoEnergyDevice", "getElecPercentageValue", "getBatteryPercent"), 0, 100);
-        s.evRange = range(num(c, "statistic.BYDAutoStatisticDevice", "getEVMileageValue", "getElecDrivingRangeValue"), 0, 1500);
+        s.evRange = range(num(c, "statistic.BYDAutoStatisticDevice", "getElecDrivingRangeValue"), 0, 1500);
         s.fuelRange = range(num(c, "statistic.BYDAutoStatisticDevice", "getFuelDrivingRangeValue", "getFuelMileageValue"), 0, 2000);
         s.fuelPct = range(num(c, "statistic.BYDAutoStatisticDevice", "getFuelPercentageValue"), 0, 100);
         s.odo = range(num(c, "statistic.BYDAutoStatisticDevice", "getTotalMileageValue"), 0, 2_000_000);
@@ -78,7 +102,8 @@ public final class CarData {
             } catch (NoSuchMethodException e) {
                 dev = k.getMethod("getInstance").invoke(null);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            problem(cls.substring(0, cls.indexOf('.')), t);
         }
         DEVICES.put(cls, dev);
         return dev;
@@ -96,7 +121,8 @@ public final class CarData {
                 if (v instanceof Number) return ((Number) v).doubleValue();
             } catch (NoSuchMethodException e) {
                 MISSING.put(key, true);
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                problem(cls.substring(0, cls.indexOf('.')) + "." + m, t);
                 // refused or failed this time: try the next name
             }
         }

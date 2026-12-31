@@ -419,7 +419,7 @@ fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hi
                         TextButton(onClick = { index = current - 1 }) { Text(stringResource(R.string.setup_back), fontSize = 17.sp) }
                     }
                     Box(modifier = Modifier.weight(1f))
-                    if (step == SetupStep.WHEEL || step == SetupStep.AUTOSTART) {
+                    if (step == SetupStep.WHEEL || step == SetupStep.AUTOSTART || (step == SetupStep.KEY && !keyAdded)) {
                         TextButton(onClick = { index = current + 1 }) { Text(stringResource(R.string.setup_skip), fontSize = 17.sp) }
                     }
                     if (step == SetupStep.DONE) {

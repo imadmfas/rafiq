@@ -131,7 +131,10 @@ public class HomePage implements Page {
         ShellBridge.switchDriveMode(a, word, a::say);
     }
 
+    private String paintedMode;
+
     private void paintModes(String word) {
+        paintedMode = word;
         String[] words = {"eco", "normal", "sport"};
         int[] colors = {0xFF22C55E, Ui.ACCENT, 0xFFEF4444};
         for (int i = 0; i < 3; i++) {
@@ -204,6 +207,8 @@ public class HomePage implements Page {
     @Override public void onHide() { h.removeCallbacks(tick); }
 
     @Override public void onCar(CarData.Snapshot s) {
+        // The mode the car is in, not only the last one pressed here.
+        if (s.driveMode != null && !s.driveMode.equals(paintedMode)) paintModes(s.driveMode);
         double peak = a.peakPower();
         Double range = s.evRange != null ? s.evRange : s.fuelRange;
         boolean onPhone = "phone".equals(Ui.prefs(a).getString("speed_reading", "car"));

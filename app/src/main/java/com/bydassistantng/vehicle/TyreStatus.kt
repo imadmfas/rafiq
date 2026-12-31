@@ -20,6 +20,8 @@ enum class VehicleQuery(val id: String) {
     DRIVER_PRESENCE("driver_presence"),
     /** Where the car is: the newest location Android recorded, read by the Car Link (see CarLinkLocation). */
     LOCATION("location"),
+    /** Speed, battery, fuel, range, gear, drive mode and the like (see [DrivingData]). */
+    DRIVING_DATA("driving_data"),
     ;
 
     companion object {

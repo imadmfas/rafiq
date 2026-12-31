@@ -40,7 +40,7 @@ jobs:
           echo "model size: $(du -m "$OUT" | cut -f1) MB"
           test "$(stat -c%s "$OUT")" -gt 30000000
       - name: Check the climate screen and the assistant's instructions
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --tests '*ClimateScreenTest' --tests '*AssistantSetupTest' --tests '*NearNamesTest' --tests '*CarDiagnosticsTest'
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --tests '*ClimateScreenTest' --tests '*AssistantSetupTest' --tests '*NearNamesTest' --tests '*CarDiagnosticsTest' --tests '*DrivingDataTest' --tests '*ReadCarToolTest'
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
