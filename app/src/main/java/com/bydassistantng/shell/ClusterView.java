@@ -8,6 +8,7 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.os.SystemClock;
 import android.view.View;
 
 import java.util.Locale;
@@ -19,9 +20,12 @@ import java.util.Locale;
  */
 public class ClusterView extends View {
 
-    public static final String[] STYLE_NAMES = {"Tunnel", "Vector", "Turbo", "Hyper Sport", "دائري كلاسيكي", "عربي", "فاخر ذهبي", "Minimal"};
-    /** Group of each style for the gallery filter: 0 designs, 1 Arabic, 2 sport, 3 luxury. */
-    public static final int[] STYLE_GROUP = {0, 2, 2, 2, 0, 1, 3, 0};
+    public static final String[] STYLE_NAMES = {"Tunnel", "Vector", "Turbo", "Hyper Sport", "دائري كلاسيكي", "عربي", "فاخر ذهبي", "Minimal",
+            "نواة", "عصبي", "شفق", "مدار", "موجة", "نجمة بابل"};
+    /** Group of each style for the gallery filter: 0 designs, 1 Arabic, 2 sport, 3 luxury, 4 living themes. */
+    public static final int[] STYLE_GROUP = {0, 2, 2, 2, 0, 1, 3, 0, 4, 4, 4, 4, 4, 4};
+    /** From this style on, the style is a living theme (see AiThemes) that also gives the whole shell its colours. */
+    public static final int LIVING = 8;
 
     private int style;
     private double speed = -1, soc = -1, range = -1, power = Double.NaN, peak = Double.NaN, zeroTo100 = -1;
@@ -37,7 +41,72 @@ public class ClusterView extends View {
         setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
-    public void setStyle(int s) { style = Math.max(0, Math.min(STYLE_NAMES.length - 1, s)); arabicDigits = style == 5; invalidate(); }
+    public void setStyle(int s) {
+        style = Math.max(0, Math.min(STYLE_NAMES.length - 1, s));
+        arabicDigits = style == 5;
+        if (live) { ai.intro = 0f; introFrom = SystemClock.uptimeMillis(); }
+        invalidate();
+    }
+
+    // ---- living themes ----
+    private final AiThemes themes = new AiThemes();
+    private final AiThemes.State ai = new AiThemes.State();
+    private boolean live, still;
+    private long lastFrame, introFrom;
+    private double seconds = 7;
+    private float fuelNow = -1;
+
+    /** The home screen's own view moves; a preview stays a still picture. [still] is the light mode. */
+    public void setLive(boolean on, boolean still) {
+        live = on;
+        this.still = still;
+        lastFrame = 0;
+        if (on && !still) { ai.intro = 0f; introFrom = SystemClock.uptimeMillis(); } else ai.intro = 1f;
+        invalidate();
+    }
+
+    public void setFuel(Double percent) { fuelNow = percent == null ? -1 : percent.floatValue(); }
+
+    private void drawLiving(Canvas cv, int w, int h) {
+        long now = SystemClock.uptimeMillis();
+        boolean moving = live && !still;
+        float dt = lastFrame == 0 ? 0 : Math.min(0.1f, (now - lastFrame) / 1000f);
+        lastFrame = now;
+        // Calm while driving: the picture still answers to the car, but it does not call for attention.
+        boolean driving = speed > 5;
+        if (moving) {
+            seconds += dt * (driving ? 0.35 : 1.0);
+            ai.intro = driving ? 1f : Math.min(1f, (now - introFrom) / 1100f);
+        } else ai.intro = 1f;
+        float k = moving ? 1 - (float) Math.exp(-dt * 7) : 1f;
+        ai.speed = follow(ai.speed, speed, k);
+        ai.soc = follow(ai.soc, soc, k);
+        ai.range = follow(ai.range, range, k);
+        ai.fuel = follow(ai.fuel, fuelNow, k);
+        ai.power = Double.isNaN(power) || Double.isNaN(ai.power) ? power : ai.power + (power - ai.power) * k;
+        ai.gear = gear;
+        themes.draw(cv, style - LIVING, w, h, getResources().getDisplayMetrics().density, ai, seconds);
+        // One frame waits at a time: new readings redraw too, and each would otherwise start a chain of its own.
+        removeCallbacks(nextFrame);
+        if (moving && isShown()) postDelayed(nextFrame, driving ? 50 : 33);
+    }
+
+    private final Runnable nextFrame = this::invalidate;
+
+    @Override protected void onDetachedFromWindow() {
+        removeCallbacks(nextFrame);
+        super.onDetachedFromWindow();
+    }
+
+    private static double follow(double shown, double real, float k) {
+        return real < 0 || shown < 0 || Math.abs(real - shown) < 0.05 ? real : shown + (real - shown) * k;
+    }
+
+    @Override protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        lastFrame = 0;
+        if (visibility == VISIBLE) invalidate();
+    }
 
     public void setData(Double speed, String gear, Double soc, Double range, Double power, Double peak, Double zeroTo100) {
         this.speed = speed == null ? -1 : speed;
@@ -74,6 +143,7 @@ public class ClusterView extends View {
     protected void onDraw(Canvas cv) {
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
+        if (style >= LIVING) { drawLiving(cv, w, h); return; }
         int[] col = colors();
         float d = getResources().getDisplayMetrics().density;
 

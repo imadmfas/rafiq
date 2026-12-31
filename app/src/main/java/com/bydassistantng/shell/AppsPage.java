@@ -229,6 +229,16 @@ public class AppsPage implements Page {
             lp.height = Ui.dp(a, 96);
             lp.setMargins(Ui.dp(a, 5), Ui.dp(a, 5), Ui.dp(a, 5), Ui.dp(a, 5));
             g.addView(t, lp);
+            Ui.springy(t);
+            // Tiles arrive one after another; those far down are there at once, so that scrolling meets no empty places.
+            int n = g.getChildCount();
+            if (n <= 24 && !Ui.prefs(a).getBoolean("lite_mode", false)) {
+                t.setAlpha(0f);
+                t.setTranslationY(Ui.dp(a, 26));
+                t.animate().alpha(1f).translationY(0f).setStartDelay(n * 22L).setDuration(300)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator(2f))
+                        .withEndAction(() -> t.animate().setStartDelay(0)).start();
+            }
         }
         return g;
     }

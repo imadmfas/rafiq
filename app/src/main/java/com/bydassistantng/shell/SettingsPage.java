@@ -120,7 +120,7 @@ public class SettingsPage implements Page {
 
     private void appearance() {
         body.addView(Ui.section(a, "شكل الواجهة الرئيسية"));
-        body.addView(Ui.segmentedLocal(a, new String[]{"الكل", "التصاميم", "عربي", "رياضي", "فاخر"}, galleryGroup + 1, i -> {
+        body.addView(Ui.segmentedLocal(a, new String[]{"الكل", "التصاميم", "عربي", "رياضي", "فاخر", "حيّة ✦"}, galleryGroup + 1, i -> {
             galleryGroup = i - 1;
             build();
         }));
@@ -140,12 +140,15 @@ public class SettingsPage implements Page {
             ClusterView prev = new ClusterView(a);
             prev.setStyle(style);
             prev.setData(105.0, "D", 72.0, 340.0, 25.0, 131.0, 6.8);
-            prev.setBackground(Ui.round(a, 0xFF0A0F1A, 10));
+            prev.setFuel(46.0);
+            prev.setBackground(Ui.round(a, style >= ClusterView.LIVING ? AiThemes.color(style - ClusterView.LIVING, 0) : 0xFF0A0F1A, 10));
+            prev.setClipToOutline(true);
+            Ui.springy(cell);
             cell.addView(prev, Ui.lp(-1, Ui.dp(a, 92)));
             TextView name = Ui.text(a, ClusterView.STYLE_NAMES[s], 13, Ui.TEXT, true);
             name.setPadding(0, Ui.dp(a, 6), 0, 0);
             cell.addView(name);
-            cell.setOnClickListener(v -> { Ui.prefs(a).edit().putInt("cluster_style", style).apply(); build(); });
+            cell.setOnClickListener(v -> { Ui.prefs(a).edit().putInt("cluster_style", style).apply(); a.rebuild(); });
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = w;
             lp.setMargins(Ui.dp(a, 5), Ui.dp(a, 5), Ui.dp(a, 5), Ui.dp(a, 5));

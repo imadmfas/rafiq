@@ -16,10 +16,10 @@ class ReadCarToolTest {
     )
 
     @Test
-    fun theDeclarationOffersTheFourReadingsAndRequiresOne() {
+    fun theDeclarationOffersTheFiveReadingsAndRequiresOne() {
         val parameters = checkNotNull(ReadCarTool.declaration.parameters)
         assertEquals(listOf("what"), parameters.required)
-        assertEquals(listOf("tyres", "outside_temperature", "inside_temperature", "air_quality"), parameters.properties?.getValue("what")?.enum)
+        assertEquals(listOf("tyres", "outside_temperature", "inside_temperature", "air_quality", "driving_data"), parameters.properties?.getValue("what")?.enum)
     }
 
     @Test
@@ -28,6 +28,7 @@ class ReadCarToolTest {
         assertEquals(VehicleQuery.OUTSIDE_TEMPERATURE, ReadCarTool.what(call(" Outside_Temperature "))?.query)
         assertEquals(VehicleQuery.INSIDE_TEMPERATURE, ReadCarTool.what(call("inside_temperature"))?.query)
         assertEquals(VehicleQuery.AIR_QUALITY, ReadCarTool.what(call("air_quality"))?.query)
+        assertEquals(VehicleQuery.DRIVING_DATA, ReadCarTool.what(call("driving_data"))?.query)
         assertNull(ReadCarTool.what(call("engine")))
         assertNull(ReadCarTool.what(call(null)))
     }

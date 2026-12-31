@@ -57,6 +57,7 @@ public class HomePage implements Page {
 
         cluster = new ClusterView(a);
         cluster.setStyle(Ui.prefs(a).getInt("cluster_style", 0));
+        cluster.setLive(true, Ui.prefs(a).getBoolean("lite_mode", false));
         root.addView(cluster, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         // bottom row: Where to? · ECO NORMAL SPORT · media
@@ -77,6 +78,7 @@ public class HomePage implements Page {
             m.setPadding(Ui.dp(a, 12), Ui.dp(a, 7), Ui.dp(a, 12), Ui.dp(a, 7));
             m.setBackground(Ui.stroke(a, Ui.CARD, Ui.LINE, 8));
             m.setOnClickListener(v -> setMode(w));
+            Ui.springy(m);
             modes[i] = m;
             LinearLayout.LayoutParams l = Ui.lp(-2, -2);
             l.setMargins(Ui.dp(a, 4), 0, Ui.dp(a, 4), 0);
@@ -136,7 +138,7 @@ public class HomePage implements Page {
     private void paintModes(String word) {
         paintedMode = word;
         String[] words = {"eco", "normal", "sport"};
-        int[] colors = {0xFF22C55E, Ui.ACCENT, 0xFFEF4444};
+        int[] colors = {0xFF22C55E, Ui.livingTheme(a) >= 0 ? 0xFF3B7BFF : Ui.ACCENT, 0xFFEF4444};
         for (int i = 0; i < 3; i++) {
             boolean on = words[i].equals(word);
             modes[i].setBackground(on ? Ui.round(a, colors[i], 8) : Ui.stroke(a, Ui.CARD, Ui.LINE, 8));
@@ -158,7 +160,8 @@ public class HomePage implements Page {
                 .setTitle("شكل الواجهة")
                 .setItems(names, (d, which) -> {
                     Ui.prefs(a).edit().putInt("cluster_style", which).apply();
-                    cluster.setStyle(which);
+                    // The colours of the whole shell go with the design.
+                    a.rebuild();
                 })
                 .show();
     }
@@ -201,6 +204,7 @@ public class HomePage implements Page {
 
     @Override public void onShow() {
         cluster.setStyle(Ui.prefs(a).getInt("cluster_style", 0));
+        cluster.setLive(true, Ui.prefs(a).getBoolean("lite_mode", false));
         h.post(tick);
     }
 
@@ -212,6 +216,7 @@ public class HomePage implements Page {
         double peak = a.peakPower();
         Double range = s.evRange != null ? s.evRange : s.fuelRange;
         boolean onPhone = "phone".equals(Ui.prefs(a).getString("speed_reading", "car"));
+        cluster.setFuel(s.fuelPct);
         cluster.setData(onPhone ? null : s.speed, s.gearLetter(), s.soc, range, s.powerKw,
                 Double.isNaN(peak) ? null : peak, a.zeroTo100());
     }

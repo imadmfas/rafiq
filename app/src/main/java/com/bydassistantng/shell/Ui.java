@@ -62,7 +62,41 @@ public final class Ui {
             BG = 0xFF0B1222; BG2 = 0xFF0F1830; CARD = 0xFF16213A; CARD2 = 0xFF1C2946;
             LINE = 0x22FFFFFF; TEXT = 0xFFF1F5F9; MUTED = 0xFF94A3B8;
         }
+        PINK = 0xFFFF2E88;
         ACCENT = accentFor(c);
+        int living = livingTheme(c);
+        if (living >= 0) {
+            BG = AiThemes.color(living, 0); BG2 = AiThemes.color(living, 1); CARD = AiThemes.color(living, 2); CARD2 = AiThemes.color(living, 3);
+            LINE = 0x22FFFFFF; TEXT = 0xFFF6F4FA; MUTED = AiThemes.color(living, 4);
+            // A colour that follows the drive mode still does.
+            if ("custom".equals(prefs(c).getString("accent_by", "custom"))) ACCENT = AiThemes.color(living, 5);
+            PINK = ACCENT;
+        }
+    }
+
+    /** The living theme in use, or -1 where the home screen has one of the other designs. */
+    public static int livingTheme(Context c) {
+        int i = prefs(c).getInt("cluster_style", 0) - ClusterView.LIVING;
+        return i >= 0 && i < AiThemes.COUNT ? i : -1;
+    }
+
+    /** Dark or white, whichever reads better on this colour. */
+    public static int on(int color) {
+        double l = 0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color);
+        return l > 150 ? 0xFF0B0F18 : Color.WHITE;
+    }
+
+    /** Pressing answers under the finger. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    public static void springy(View v) {
+        if (prefs(v.getContext()).getBoolean("lite_mode", false)) return;
+        v.setOnTouchListener((x, e) -> {
+            int act = e.getActionMasked();
+            if (act == android.view.MotionEvent.ACTION_DOWN) x.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).start();
+            else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL)
+                x.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new android.view.animation.OvershootInterpolator(2.5f)).start();
+            return false;
+        });
     }
 
     /** Interface colour: follows the drive mode, or the colour the user picked. */
@@ -240,7 +274,7 @@ public final class Ui {
 
     private static void paintSeg(Context c, TextView t, boolean on) {
         t.setBackground(on ? round(c, ACCENT, 10) : null);
-        t.setTextColor(on ? Color.WHITE : TEXT);
+        t.setTextColor(on ? on(ACCENT) : TEXT);
     }
 
     public interface IntPick { void pick(int index); }

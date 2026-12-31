@@ -90,13 +90,13 @@ public class ShellActivity extends Activity implements LocationListener {
 
         // floating bubbles: assistant (left) and search (right)
         int s = Ui.dp(this, 46);
-        TextView assistant = bubble("🎙", 0xFF2F6BFF);
+        TextView assistant = bubble("🎙", Ui.livingTheme(this) >= 0 ? Ui.ACCENT : 0xFF2F6BFF);
         assistant.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)));
         FrameLayout.LayoutParams al = Ui.frame(s, s, Gravity.LEFT | Gravity.CENTER_VERTICAL);
         al.leftMargin = Ui.dp(this, 8);
         root.addView(assistant, al);
 
-        TextView search = bubble("🔍", 0xFF2F6BFF);
+        TextView search = bubble("🔍", Ui.livingTheme(this) >= 0 ? Ui.CARD2 : 0xFF2F6BFF);
         search.setOnClickListener(v -> openSearch());
         FrameLayout.LayoutParams sl = Ui.frame(s, s, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         sl.rightMargin = Ui.dp(this, 8);
@@ -118,6 +118,7 @@ public class ShellActivity extends Activity implements LocationListener {
         t.setGravity(Gravity.CENTER);
         t.setBackground(Ui.round(this, color, 23));
         t.setElevation(Ui.dp(this, 6));
+        Ui.springy(t);
         return t;
     }
 
@@ -139,6 +140,7 @@ public class ShellActivity extends Activity implements LocationListener {
             t.setGravity(Gravity.CENTER);
             t.setContentDescription(names[i]);
             t.setOnClickListener(v -> show(idx));
+            Ui.springy(t);
             tabs[i] = t;
             LinearLayout.LayoutParams l = Ui.lp(Ui.dp(this, 64), Ui.dp(this, 40));
             l.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
@@ -159,6 +161,7 @@ public class ShellActivity extends Activity implements LocationListener {
     public void show(int idx) {
         if (idx < 0 || idx > 4) idx = 0;
         if (current == idx) return;
+        int from = current;
         if (current >= 0 && pages[current] != null) pages[current].onHide();
         if (pages[idx] == null) pages[idx] = makePage(idx);
         pageArea.removeAllViews();
@@ -166,8 +169,13 @@ public class ShellActivity extends Activity implements LocationListener {
         if (v.getParent() != null) ((FrameLayout) v.getParent()).removeView(v);
         pageArea.addView(v, new FrameLayout.LayoutParams(-1, -1));
         if (!Ui.prefs(this).getBoolean("lite_mode", false)) {
+            // Pages come from the side their button is on (the bar runs right to left), or grow out of the middle the first time.
+            boolean fast = Ui.prefs(this).getBoolean("anim_fast", false);
             v.setAlpha(0f);
-            v.animate().alpha(1f).setDuration(180).start();
+            if (from < 0) { v.setScaleX(0.94f); v.setScaleY(0.94f); v.setTranslationX(0f); }
+            else { v.setScaleX(1f); v.setScaleY(1f); v.setTranslationX((idx > from ? -1 : 1) * Ui.dp(this, 70)); }
+            v.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setDuration(fast ? 180 : 340)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
         }
         current = idx;
         pages[idx].onShow();
@@ -175,7 +183,7 @@ public class ShellActivity extends Activity implements LocationListener {
         for (int i = 0; i < 5; i++) {
             boolean on = i == idx;
             tabs[i].setBackground(on ? Ui.round(this, Ui.PINK, 10) : null);
-            tabs[i].setTextColor(on ? Color.WHITE : Ui.TEXT);
+            tabs[i].setTextColor(on ? Ui.on(Ui.PINK) : Ui.TEXT);
         }
     }
 
