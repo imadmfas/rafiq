@@ -21,6 +21,7 @@ import com.bydassistantng.navigation.NavigationTool
 import com.bydassistantng.navigation.SavePlaceTool
 import com.bydassistantng.util.AppLanguage
 import com.bydassistantng.util.AppLogger
+import com.bydassistantng.vehicle.ClimateScreenTool
 import com.bydassistantng.vehicle.VolumeTool
 import com.bydassistantng.passenger.PassengerScreenTool
 import com.bydassistantng.vehicle.InAppVehicleController
@@ -102,6 +103,7 @@ fun assistantTools(
         // ones that reach the car's own systems through the ADB helper only when vehicle control is armed.
         addAll(VehicleCommandRegistry.functionDeclarations(carLink = vehicleControlEnabled))
         if (vehicleControlEnabled) {
+            if (ClimateScreenTool.isNeeded()) add(ClimateScreenTool.declaration)
             add(ReadCarTool.declaration)
             add(PassengerScreenTool.declaration)
             // Needs a build that can switch the exterior speaker, and counts as controlling the car.
@@ -191,6 +193,12 @@ object VehicleFunctionDispatcher {
         if (functionCall.name == VolumeTool.FUNCTION_NAME) {
             onDispatching(AppLanguage.string(context, R.string.banner_volume))
             return VolumeTool.read(context)
+        }
+        if (functionCall.name == ClimateScreenTool.FUNCTION_NAME) {
+            if (!vehicleControlEnabled) {
+                return SwitchedOffFeatures.toolAnswer(SwitchedOff(SwitchableFeature.VEHICLE_CONTROL, SettingsPaths.of(context, SwitchableFeature.VEHICLE_CONTROL)))
+            }
+            return ClimateScreenTool.handle(context, functionCall)
         }
         // A vehicle control is a family function (`seat`, `window`, …) naming one of its settings.
         val setting = (functionCall.args["setting"] as? JsonPrimitive)?.content
@@ -397,13 +405,21 @@ fun voiceAssistantSystemPrompt(
             "bagasi) and do not translate word for word from English. Understand informal Indonesian and Jakarta slang " +
             "too (e.g. \"nyalain\", \"matiin\", \"gedein\", \"kecilin\", \"dong\", \"ya\"), and regional accents."
     } else ""
+    // Seen in owners' logs: Iraqi commands written down as French or Spanish sentences, and "make it heat" taken as "cooling off".
+    val iraqiHint = if (language == AssistantLanguage.AUTO || language == AssistantLanguage.ARABIC) {
+        " Expect Iraqi Arabic: \"شغل / افتح التبريد\" is A/C on; \"طفي / اطفئ / أوقف / اقطع التبريد\" is A/C power off (not only the " +
+            "compressor); \"تدفئة / دفّي / بردان\" is heating; \"حار / حر / برّد\" is cooling; \"صعّد / علّي\" is up; \"نزّل / نصّي\" is down; " +
+            "\"جامة / شباك\" is a window; \"هسه\" is now. If what you heard sounds like a sentence in a language that was not being " +
+            "spoken (French, Spanish, Portuguese...), it is a misheard Arabic one: carry it out only when the command is clear, " +
+            "and otherwise ask the user to say it again, above all for windows and the trunk."
+    } else ""
     // The speech recognizer behind the Live API can't be told which language to expect (the native-audio
     // models choose it themselves), so say it here: what this user speaks, and what they mostly ask about,
     // so an unclear word is heard as the car command it most likely was.
     val listeningHint = " The user speaks Arabic (in any dialect), Russian, Polish, Indonesian and English, and sometimes mixes " +
         "them in one sentence. Most requests are about the car — windows, seats (heating, ventilation, massage), " +
         "the fridge, the A/C, lights, tyre pressure, navigation, music — so when a word is unclear, prefer the reading that is a " +
-        "car or assistant request over an unrelated phrase."
+        "car or assistant request over an unrelated phrase.$iraqiHint"
     val searchInstruction = if (webSearch) {
         " For questions about current information — news, weather, sports results, prices, opening hours — " +
             "use Google Search, then answer in one or two spoken sentences without reading out links or sources."

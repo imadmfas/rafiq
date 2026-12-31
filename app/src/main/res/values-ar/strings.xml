@@ -124,6 +124,7 @@
     <string name="dialect_title">اللهجة العربية</string>
     <string name="dialect_hint">اللهجة التي يتحدث بها عندما يرد بالعربية. «مثلي» يتبع طريقة كلامك. يسري التغيير في المحادثة التالية.</string>
     <string name="dialect_match">مثلي</string>
+    <string name="dialect_iraqi">العراقية</string>
     <string name="dialect_gulf">الخليجية</string>
     <string name="dialect_egyptian">المصرية</string>
     <string name="dialect_levantine">الشامية</string>

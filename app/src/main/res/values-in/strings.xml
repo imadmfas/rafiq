@@ -128,6 +128,7 @@
     <string name="dialect_title">Dialek Arab</string>
     <string name="dialect_hint">Bahasa Arab mana yang digunakan saat menjawab dalam bahasa Arab. “Ikuti saya” menyesuaikan cara Anda berbicara. Berlaku pada percakapan berikutnya.</string>
     <string name="dialect_match">Ikuti saya</string>
+    <string name="dialect_iraqi">Irak</string>
     <string name="dialect_gulf">Teluk</string>
     <string name="dialect_egyptian">Mesir</string>
     <string name="dialect_levantine">Syam (Levant)</string>

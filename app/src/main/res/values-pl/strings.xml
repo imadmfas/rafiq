@@ -124,6 +124,7 @@
     <string name="dialect_title">Dialekt arabski</string>
     <string name="dialect_hint">Jakim arabskim mówi asystent, gdy odpowiada po arabsku. „Jak ja” dopasowuje się do Twojej mowy. Zmiana zadziała od następnej rozmowy.</string>
     <string name="dialect_match">Jak ja</string>
+    <string name="dialect_iraqi">Iracki</string>
     <string name="dialect_gulf">Zatoki Perskiej</string>
     <string name="dialect_egyptian">Egipski</string>
     <string name="dialect_levantine">Lewantyński</string>

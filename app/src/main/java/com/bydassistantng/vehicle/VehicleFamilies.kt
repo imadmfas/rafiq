@@ -30,7 +30,9 @@ sealed interface CommandLookup {
 
 /** One short line of what a family is, for the model; a family without an entry is described by its name. */
 private val familyHints: Map<String, String> = mapOf(
-    "ac" to "The car's air conditioner.",
+    "ac" to "The car's air conditioner, for cooling and for heating. Heating has no setting of its own: to heat, switch power on and " +
+        "set the temperature high (28 unless the user names one); switching the compressor off does not heat. To switch the " +
+        "A/C off use power, not compressor, unless the user asks for air without cooling.",
     "window" to "The car's windows. Raise or up means toward closed; lower or down means toward open. A setting named " +
         "only after the window acts on it (open, close, stop, half, breath); one ending in .position moves it to a " +
         "percent closed (\"raise it to 100\" is closed, \"lower it to 70\" is 70 closed).",

@@ -33,6 +33,7 @@ enum class AssistantLanguage(val bcp47: String) { AUTO(""), ENGLISH("en"), ARABI
 /** Which Arabic the assistant should speak. [MATCH] says nothing, so the model follows the user. */
 enum class ArabicDialect(val promptName: String?) {
     MATCH(null),
+    IRAQI("Iraqi Arabic"),
     GULF("Gulf Arabic"),
     EGYPTIAN("Egyptian Arabic"),
     LEVANTINE("Levantine Arabic"),

@@ -68,6 +68,7 @@ internal object CarDiagnostics {
             if (results != null && FeatureNameCheck.windowsDiffer(results)) append(" windows=").append(attempt { CarFeatureTable.windowFeatures() })
             // Last, so that the fields before it stay where they were: what the car's table has in place of the names it lacks.
             runCatching { table?.let { carTable -> results?.let { NearNames.fields(it, carTable) } } }.getOrNull()?.let { append(' ').append(it) }
+            runCatching { table?.let { NearNames.ambientLight(it) } }.getOrNull()?.let { append(" scan.ambient=").append(it) }
             peek?.let { append(" peek=").append(it) }
             speed?.let { append(" speed=").append(it) }
         }

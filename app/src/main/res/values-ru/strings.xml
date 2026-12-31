@@ -124,6 +124,7 @@
     <string name="dialect_title">Диалект арабского</string>
     <string name="dialect_hint">Какой арабский используется, когда ассистент отвечает по-арабски. «Как у меня» подстраивается под вашу речь. Вступает в силу со следующего разговора.</string>
     <string name="dialect_match">Как у меня</string>
+    <string name="dialect_iraqi">Иракский</string>
     <string name="dialect_gulf">Халиджи (Залив)</string>
     <string name="dialect_egyptian">Египетский</string>
     <string name="dialect_levantine">Левантийский</string>

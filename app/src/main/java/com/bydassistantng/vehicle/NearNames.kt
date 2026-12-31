@@ -98,6 +98,13 @@ internal object NearNames {
         return lines.joinToString(",") + if (skipped > 0) ",+$skipped not looked up" else ""
     }
 
+    /**
+     * The names in the car's table that set the ambient light. Its colour and brightness are typed methods of the setting class,
+     * which a car that refuses that class to the helper does not carry out (a DiLink 5.0 car, 2026-12-31); the native service needs
+     * the number the method writes, and this shows what the car has. Only names are read.
+     */
+    internal fun ambientLight(table: Map<String, Int>): String? = scan(Regex("(^|_)IAL_|AMBIENT_?LIGHT|ATMOSPHERE_LAMP.*_SET$"), table)
+
     /** `name=number,...` for the names of [table] whose words (without the group) match [pattern]; null where none does. */
     internal fun scan(pattern: Regex, table: Map<String, Int>): String? {
         val hits = entries(table).filter { pattern.containsMatchIn(it.name.substringAfter('.')) }.sortedBy { it.name }

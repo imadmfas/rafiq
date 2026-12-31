@@ -94,6 +94,7 @@ fun AssistantLanguage.label(): String = stringResource(
 fun ArabicDialect.label(): String = stringResource(
     when (this) {
         ArabicDialect.MATCH -> R.string.dialect_match
+        ArabicDialect.IRAQI -> R.string.dialect_iraqi
         ArabicDialect.GULF -> R.string.dialect_gulf
         ArabicDialect.EGYPTIAN -> R.string.dialect_egyptian
         ArabicDialect.LEVANTINE -> R.string.dialect_levantine
