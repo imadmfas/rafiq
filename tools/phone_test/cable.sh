@@ -9,27 +9,27 @@ tap() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /s
 import re,sys,html
 for n in re.findall(r'<node [^>]*>',open(sys.argv[2],encoding='utf-8').read()):
     n=html.unescape(n)
-    if re.search(r'text="%s"'%sys.argv[1],n) or f'content-desc="{sys.argv[1]}"' in n:
+    if re.search(r'text="(?:%s)"'%sys.argv[1],n) or f'content-desc="{sys.argv[1]}"' in n:
         x=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n).groups())); print((x[0]+x[2])//2,(x[1]+x[3])//2); break
 P
 )
   [ -n "$b" ] && adb shell input tap $b || echo "NOT FOUND: $1"; }
 adb shell getprop ro.adb.secure; adb shell getprop ro.build.type
 adb install -r -g car.apk; adb install -r -g phone.apk; adb install -r fake.apk
-adb shell settings put global hide_error_dialogs 1; adb shell setprop debug.bydassistant.dilink2 1
+adb shell wm size 1920x1080; adb shell wm density 240; adb shell settings put global hide_error_dialogs 1; adb shell setprop debug.bydassistant.dilink2 1
 adb shell pm revoke $CAR android.permission.READ_LOGS; adb shell pm revoke $CAR android.permission.WRITE_SECURE_SETTINGS
 echo "BEFORE:"; adb shell dumpsys package $CAR | grep -E "READ_LOGS|WRITE_SECURE" ; adb shell settings get secure enabled_accessibility_services
 log_car() { adb shell "log -p d -t BYDAutoStatisticDevice 'getElecPercentageValue value is: 81.0'; log -p d -t BYDAutoStatisticDevice 'getElecDrivingRangeValue value is: 82'; log -p d -t BYDAutoSpeedDevice 'getCurrentSpeed: speed is 0.0'; log -p d -t BYDAutoGearboxDevice 'getGearboxAutoModeType type is: 1'"; }
 log_car
 mkdir -p $O/c; javac -encoding UTF-8 -d $O/c phone/src/main/java/com/imadbyd/phone/Adb.java phone/src/main/java/com/imadbyd/phone/CarSetup.java tools/phone_test/com/imadbyd/phone/CableTest.java
 java -Dfile.encoding=UTF-8 -cp $O/c com.imadbyd.phone.CableTest 5555 > $O/cable.log 2>&1 &
-J=$!; sleep 7; shot 1-asks; tap "Always allow.*"; sleep 1; tap "Allow"; wait $J; cat $O/cable.log
-sleep 6; shot 2-after; tap "Cancel"; sleep 2; shot 3-home
+J=$!; sleep 7; shot 1-asks; tap "Always allow.*"; sleep 1; tap "Allow|ALLOW|OK"; wait $J; cat $O/cable.log
+sleep 6; shot 2-after; tap "Cancel|CANCEL"; sleep 2; tap "Allow one-time access"; sleep 1; shot 3-home
 (while true; do log_car; sleep 4; done) >/dev/null 2>&1 & L=$!
 sleep 6; shot 4-home-with-readings
 adb shell am start -n com.imadbyd.phone/.MainActivity; sleep 3; tap "تفعيل السيارة بالكابل .DiLink 2."; sleep 2; shot 5-cable-page; adb shell input keyevent 4
 kill $L; adb logcat -d | grep -E "FAKEAC" ; adb shell cat /sdcard/Android/data/$CAR/files/app_log.txt | tail -40 > $O/car1.txt
-adb shell am start -a android.intent.action.MAIN -n $CAR/com.bydassistantng.features.SplashActivity; sleep 3; tap "التطبيقات"; sleep 2; tap "ربط هاتف"; sleep 6; tap "Cancel"; sleep 1; shot 6-pair
+adb shell am start -a android.intent.action.MAIN -n $CAR/com.bydassistantng.features.SplashActivity; sleep 3; tap "التطبيقات"; sleep 2; tap "ربط هاتف"; sleep 6; tap "Cancel|CANCEL"; sleep 1; shot 6-pair
 CODE=$(python3 -c "
 import cv2
 i=cv2.imread('$O/6-pair.png')

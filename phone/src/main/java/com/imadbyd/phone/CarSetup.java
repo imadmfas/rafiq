@@ -46,15 +46,15 @@ final class CarSetup {
         on.add(app + "/" + CLIMATE);
         adb.shell("settings put secure enabled_accessibility_services '" + join(on) + "'; settings put secure accessibility_enabled 1", WAIT);
         adb.shell("monkey -p " + app + " -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4", WAIT);
-        String now = adb.shell("settings get secure enabled_accessibility_services; dumpsys accessibility | grep -i -E 'service\\[|ServiceInfo|label' | head -12", WAIT);
+        String now = adb.shell("settings get secure enabled_accessibility_services; dumpsys accessibility | grep 'label=' | head -12", WAIT);
         climate = now.contains("ClimateAccessibilityService");
         note("services", now);
 
         // The car's own lines about speed, battery and gear, without its number plate or VIN: what the app will read there.
         Set<String> kinds = new LinkedHashSet<>();
         StringBuilder lines = new StringBuilder();
-        for (String l : adb.shell("logcat -d -v brief -t 6000 | grep BYDAuto | grep -v -i -E 'vin|plate|phone'", 40_000).split("\n"))
-            if (l.trim().length() > 0 && kinds.size() < 90 && kinds.add(l.replaceAll("\\( *\\d+\\)", "").replaceAll("-?\\d+(\\.\\d+)?", "#"))) lines.append(l.trim(), 0, Math.min(160, l.trim().length())).append('\n');
+        for (String l : adb.shell("logcat -d -v brief | grep BYDAuto | tail -n 4000", 40_000).split("\n"))
+            if (l.trim().length() > 0 && !l.matches("(?i).*(vin|plate|phone|account|location).*") && kinds.size() < 90 && kinds.add(l.replaceAll("\\( *\\d+\\)", "").replaceAll("-?\\d+(\\.\\d+)?", "#"))) lines.append(l.trim(), 0, Math.min(160, l.trim().length())).append('\n');
         note("log lines", lines.toString());
 
         if (leaveOpen) {
