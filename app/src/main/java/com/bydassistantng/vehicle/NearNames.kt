@@ -103,7 +103,7 @@ internal object NearNames {
      * which a car that refuses that class to the helper does not carry out (a DiLink 5.0 car, 2026-12-31); the native service needs
      * the number the method writes, and this shows what the car has. Only names are read.
      */
-    internal fun ambientLight(table: Map<String, Int>): String? = scan(Regex("(^|_)IAL_|AMBIENT_?LIGHT|ATMOSPHERE_LAMP.*_SET$"), table)
+    internal fun ambientLight(table: Map<String, Int>): String? = scan(Regex("(^|_)IAL_|ATMOSPHERE_LAMP_(COLOR|BRIGHTNESS|PANEL)"), table)
 
     /** `name=number,...` for the names of [table] whose words (without the group) match [pattern]; null where none does. */
     internal fun scan(pattern: Regex, table: Map<String, Int>): String? {

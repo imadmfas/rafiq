@@ -71,7 +71,7 @@ public final class CarData {
         s.fuelPct = range(num(c, "statistic.BYDAutoStatisticDevice", "getFuelPercentageValue"), 0, 100);
         s.odo = range(num(c, "statistic.BYDAutoStatisticDevice", "getTotalMileageValue"), 0, 2_000_000);
         s.instCons = range(num(c, "statistic.BYDAutoStatisticDevice", "getInstantFuelConValue", "getLastFuelConPHM"), 0, 60);
-        s.rpm = range(num(c, "engine.BYDAutoEngineDevice", "getEngineSpeed"), 0, 9000);
+        s.rpm = range(num(c, "engine.BYDAutoEngineDevice", "getEngineSpeed"), 0, 8000); // 8191 is the car's "no reading"
         s.powerKw = range(num(c, "engine.BYDAutoEngineDevice", "getEnginePower", "getEnginePowerKw"), -400, 800);
         s.lvVolt = range(num(c, "bodywork.BYDAutoBodyworkDevice", "getBatteryVoltage", "getBatteryPowerVoltage",
                 "getLowVoltageBatteryVoltage"), 6, 18);

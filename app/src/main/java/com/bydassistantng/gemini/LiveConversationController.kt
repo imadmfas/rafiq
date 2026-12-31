@@ -241,7 +241,11 @@ class LiveConversationController @Inject constructor(
     private var dialectForSession = ArabicDialect.MATCH
     private var webSearchForSession = false
     private var voiceForSession: String? = null
-    private var searchBlockedUntilMs = 0L
+    // Kept across restarts of the app: each refused try costs the user a second before the assistant listens.
+    private val searchNotes by lazy { context.getSharedPreferences("live_search", Context.MODE_PRIVATE) }
+    private var searchBlockedUntilMs: Long
+        get() = searchNotes.getLong("blocked_until", 0L)
+        set(value) = searchNotes.edit().putLong("blocked_until", value).apply()
 
     /** Why the last [start] returned false, and what to tell the user about it (in their language). */
     @Volatile var lastStartFailure = StartFailure.NONE
@@ -500,7 +504,7 @@ class LiveConversationController @Inject constructor(
             buildSession()
             opened = openSession()
             if (opened) {
-                searchBlockedUntilMs = SystemClock.elapsedRealtime() + SEARCH_RETRY_AFTER_MS
+                searchBlockedUntilMs = System.currentTimeMillis() + SEARCH_RETRY_AFTER_MS
                 AppLogger.log(TAG, "It works without web search, so the server is refusing search for this key (quota or billing?) — skipping it for ${SEARCH_RETRY_AFTER_MS / 60_000} minutes")
             }
         }
@@ -560,7 +564,9 @@ class LiveConversationController @Inject constructor(
         dialectForSession = preferencesRepository.arabicDialect.first()
         // Off while a recent session showed the server refusing it (see [searchBlockedUntilMs]).
         webSearchSwitchOnForSession = preferencesRepository.webSearchEnabled.first()
-        webSearchForSession = webSearchSwitchOnForSession && SystemClock.elapsedRealtime() >= searchBlockedUntilMs
+        webSearchForSession = webSearchSwitchOnForSession &&
+            // A clock that was set back must not keep search off for longer than the pause itself.
+            (searchBlockedUntilMs - System.currentTimeMillis()) !in 1..SEARCH_RETRY_AFTER_MS
         voiceForSession = AssistantVoices.valid(preferencesRepository.assistantVoice.first())
         longTermForSession = preferencesRepository.longTermMemoryEnabled.first()
         shortTermForSession = preferencesRepository.shortTermMemoryEnabled.first()

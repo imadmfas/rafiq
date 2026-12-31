@@ -9,6 +9,7 @@ import com.bydassistantng.util.AppLanguage
 import com.bydassistantng.util.AppLogger
 import com.bydassistantng.util.AppUser
 import com.bydassistantng.util.CrashLogger
+import com.bydassistantng.util.LastExit
 import com.bydassistantng.util.WheelKeys
 import com.bydassistantng.vehicle.PlatformState
 import dagger.hilt.android.HiltAndroidApp
@@ -37,6 +38,7 @@ class AssistantApp : Application() {
         // Installed first, before anything else can throw during startup.
         CrashLogger.install(this)
         AppLogger.install(this)
+        Thread { LastExit.log(this) }.start()
         // The car's second user gets a copy of the app too, which must not start anything (see [AppUser]).
         if (!AppUser.isMain()) {
             AppLogger.log("AssistantApp", "Running as another Android user (not the main one) — no background work")
