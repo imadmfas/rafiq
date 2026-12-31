@@ -274,7 +274,9 @@ public class MainActivity extends Activity {
         ImageView i = new ImageView(this);
         i.setImageResource(R.mipmap.ic_launcher);
         b.addView(i, new LinearLayout.LayoutParams(dp(112), dp(112)));
-        b.addView(text("عماد بي واي دي", 27, TEXT, true), top(18));
+        TextView n = text("عماد بي واي دي", 27, TEXT, true);
+        n.setGravity(Gravity.CENTER);
+        b.addView(n, top(18));
         TextView t = text("سيارتك في جيبك. أضفها مرة واحدة بمسح رمزها، ثم اعرف حالتها وتحكم بها من أي مكان ما دامت متصلة بالإنترنت.", 16, MUTED, false);
         t.setGravity(Gravity.CENTER);
         b.addView(t, top(10));
@@ -525,7 +527,7 @@ public class MainActivity extends Activity {
     private static String ago(long at) {
         long m = Math.max(0, System.currentTimeMillis() - at) / 60_000;
         if (at <= 0) return "";
-        if (m < 1) return "الآن";
+        if (m < 1) return "قبل أقل من دقيقة";
         if (m < 60) return "قبل " + m + " د";
         if (m < 48 * 60) return "قبل " + m / 60 + " س";
         return "قبل " + m / 1440 + " يوم";

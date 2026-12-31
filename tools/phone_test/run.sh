@@ -23,7 +23,7 @@ adb install -r phone/build/outputs/apk/release/phone-release.apk
 adb shell pm grant com.imadbyd.phone android.permission.CAMERA
 adb logcat -c
 adb shell am start -W -n com.imadbyd.phone/.MainActivity; sleep 3; shot 1-welcome
-tap "إضافة سيارة"; sleep 6; shot 2-scan; adb shell input keyevent 4; sleep 2
+tap "إضافة سيارة"; sleep 7; shot 2-scan; adb shell dumpsys activity activities | grep -m1 topResumedActivity; adb shell input keyevent 4; sleep 2
 adb shell "am start -a android.intent.action.VIEW -d '$(cat $O/code.txt)'"; sleep 3; shot 3-ask
 tap "نعم"; sleep 1; tap "نعم"; sleep 12; shot 4-connected
 tap "رفع الحرارة"; tap "رفع الحرارة"; sleep 5; shot 5-warmer

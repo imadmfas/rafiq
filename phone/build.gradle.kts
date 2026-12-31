@@ -48,4 +48,6 @@ android {
 dependencies {
     // Reads the car's QR code with the camera (Apache-2.0).
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    // The scanner uses it and does not bring it along: without it the scan screen crashes.
+    implementation("androidx.core:core:1.15.0")
 }
