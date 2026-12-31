@@ -31,6 +31,7 @@ tap "تشغيل"; sleep 4; shot 6-on
 adb shell input swipe 500 1700 500 600 400; sleep 1; shot 7-below
 tap "إغلاق الكل"; sleep 1; shot 8-sure; tap "نعم"; sleep 1; tap "نعم"; sleep 4
 adb shell input swipe 500 1700 500 500 400; sleep 1; shot 9-end
+for i in 1 2 3; do adb shell input keyevent 3; sleep 2; adb shell am start -n com.imadbyd.phone/.MainActivity; sleep 5; done; shot 9b-back
 kill $CAR; sleep 22; adb shell input swipe 500 500 500 2200 200; sleep 1; adb shell input swipe 500 500 500 2200 200; sleep 1; shot 10-car-off
 adb logcat -d -b crash > $O/crash.txt; adb logcat -d | grep -i -E "imadbyd|AndroidRuntime" | tail -60 > $O/log.txt
 cat $O/car.log $O/crash.txt; rm -rf $O/classes $O/code.txt

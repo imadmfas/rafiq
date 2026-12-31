@@ -74,8 +74,10 @@ public final class Relay {
 
     public synchronized void stop() {
         running = false;
-        for (Mqtt m : links) m.close();
         for (Thread t : threads) t.interrupt();
+        // Closing says goodbye over the network, which Android does not allow on the main thread.
+        List<Mqtt> open = new ArrayList<>(links);
+        Lan.daemon("relay-close", () -> { for (Mqtt m : open) m.close(); });
         links.clear();
         threads.clear();
     }

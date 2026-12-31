@@ -3,7 +3,6 @@ package com.bydassistantng.shell;
 import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.os.Bundle;
-import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -73,7 +72,8 @@ public class PhoneLinkActivity extends ShellScreen {
             LinearLayout l = Ui.card(this);
             for (String ph : phones) {
                 int at = ph.lastIndexOf('|');
-                CharSequence when = DateUtils.getRelativeTimeSpanString(Long.parseLong(ph.substring(at + 1)), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
+                long min = Math.max(0, System.currentTimeMillis() - Long.parseLong(ph.substring(at + 1))) / 60_000;
+                String when = min < 2 ? "الآن" : min < 60 ? "قبل " + min + " د" : min < 2880 ? "قبل " + min / 60 + " س" : "قبل " + min / 1440 + " يوم";
                 l.addView(Ui.listRow(this, "📱", ph.substring(0, at), "آخر اتصال: " + when, null));
             }
             Ui.addCard(body, l);

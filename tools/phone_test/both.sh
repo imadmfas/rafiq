@@ -30,6 +30,7 @@ for n in re.findall(r'<node [^>]*>',open('$O/u.xml',encoding='utf-8').read()):
 tap "نعم"; sleep 15; shot e-connected
 tap "تشغيل"; sleep 9; shot f-ac
 tap "إغلاق الكل"; sleep 2; tap "نعم"; sleep 9; shot g-windows
+adb shell input keyevent 3; sleep 2; adb shell am start -n com.imadbyd.phone/.MainActivity; sleep 8; shot g2-back
 adb shell wm size 1920x1080; adb shell wm density 240; sleep 2
 adb shell am start -n $CAR/com.bydassistantng.shell.PhoneLinkActivity; sleep 3; adb shell input swipe 900 900 900 300; sleep 2; shot h-phones
 adb shell cat /sdcard/Android/data/$CAR/files/app_log.txt | grep -E "PhoneHost|FATAL|crash" | tail -40 | tee $O/car.txt
